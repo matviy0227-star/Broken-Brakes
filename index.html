@@ -1,22 +1,157 @@
-index.html🚗 Broken Brakes 3D
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Broken Brakes 3D</title>
+<style>
+body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center}
+button{padding:14px;margin:6px;border:0;border-radius:12px;background:orange;font-weight:bold;font-size:17px}
+canvas{width:100%;height:65vh;display:block;touch-action:none}
+.panel{padding:15px}
+.hidden{display:none}
+#hud{position:absolute;top:10px;width:100%;font-size:19px;text-shadow:2px 2px 3px black}
+#controls{display:flex;justify-content:space-around}
+#controls button{width:30%;height:65px;font-size:28px}
+</style>
+</head>
+<body>
 
-Broken Brakes 3D is an exciting car driving game where your brakes have failed! Your mission is to control your car, avoid traffic, and collect coins.
+<div id="menu" class="panel">
+<h1>🚗 BROKEN BRAKES 3D</h1>
+<p>Your brakes have failed!</p>
+<p>🪙 Coins: <span id="coins">0</span></p>
+<p>🏆 Record: <span id="record">0</span> m</p>
+<button onclick="start()">PLAY</button>
+<button onclick="garage()">GARAGE</button>
+<button onclick="settings()">SETTINGS</button>
+</div>
 
-Features
+<div id="garage" class="panel hidden">
+<h2>🚘 GARAGE</h2>
+<h1 id="car">🚗</h1>
+<p id="price">Basic Car — FREE</p>
+<button onclick="change(-1)">⬅️</button>
+<button onclick="change(1)">➡️</button>
+<button onclick="buy()">BUY / SELECT</button>
+<button onclick="home()">BACK</button>
+</div>
 
-- 🚘 Multiple cars and a garage.
-- 🪙 Collect coins and unlock new cars.
-- ❤️ Three lives.
-- 🚧 Traffic and obstacles.
-- 🌳 Trees and houses along the road.
-- 🏆 Personal records and distance tracking.
-- ⚙️ Graphics, FPS, camera, and difficulty settings.
-- 🔊 Sound settings.
-- 💾 Save your progress locally.
-- 📱 Mobile-friendly controls.
+<div id="settings" class="panel hidden">
+<h2>SETTINGS</h2>
+<p>Difficulty</p>
+<select id="difficulty">
+<option value="1">Easy</option>
+<option value="2" selected>Medium</option>
+<option value="3">Hard</option>
+</select>
+<p>FPS</p>
+<select id="fps"><option>60</option><option>30</option></select>
+<p>Graphics</p>
+<select id="quality"><option>High</option><option>Medium</option><option>Low</option></select>
+<button onclick="home()">BACK</button>
+</div>
 
-How to Play
+<div id="gameScreen" class="hidden">
+<canvas id="game"></canvas>
+<div id="hud">🚗 <span id="meters">0</span> m | 🪙 <span id="runCoins">0</span> | ❤️ <span id="lives">3</span></div>
+<div id="controls">
+<button id="left">⬅️</button>
+<button onclick="pause()">Ⅱ</button>
+<button id="right">➡️</button>
+</div>
+</div>
 
-Use the left and right buttons to steer your car. Avoid crashes, collect coins, and try to beat your distance record!
+<div id="end" class="panel hidden">
+<h1>GAME OVER!</h1>
+<p>Distance: <span id="finalDistance"></span> m</p>
+<p>Coins: <span id="finalCoins"></span></p>
+<button onclick="start()">PLAY AGAIN</button>
+<button onclick="home()">HOME</button>
+</div>
 
-Your brakes are broken. Can you survive the ride?
+<script>
+const $=id=>document.getElementById(id);
+let saved=JSON.parse(localStorage.getItem("bb3d")||"{}");
+let money=saved.money||0,record=saved.record||0;
+let owned=saved.owned||[0],selected=saved.selected||0;
+let cars=["🚗","🏎️","🚓","🚙","🏎️"];
+let prices=[0,80,160,250,400],index=selected;
+let running=false,paused=false,distance=0,earned=0,lives=3,x=0,objects=[],last=0,spawn=0;
+const canvas=$("game"),ctx=canvas.getContext("2d");
+
+function save(){localStorage.setItem("bb3d",JSON.stringify({money,record,owned,selected}))}
+function hide(){["menu","garage","settings","gameScreen","end"].forEach(id=>$(id).classList.add("hidden"))}
+function home(){running=false;hide();$("menu").classList.remove("hidden");update()}
+function update(){$("coins").textContent=money;$("record").textContent=record}
+function garage(){hide();$("garage").classList.remove("hidden");showCar()}
+function showCar(){$("car").textContent=cars[index];$("price").textContent=owned.includes(index)?"OWNED":"Price: "+prices[index]+" coins"}
+function change(n){index=(index+n+cars.length)%cars.length;showCar()}
+function buy(){
+if(owned.includes(index)){selected=index;save();showCar()}
+else if(money>=prices[index]){money-=prices[index];owned.push(index);selected=index;save();showCar()}
+else alert("Not enough coins!")
+}
+function settings(){hide();$("settings").classList.remove("hidden")}
+function resize(){let d=devicePixelRatio||1;canvas.width=innerWidth*d;canvas.height=innerHeight*.65*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",resize);
+function steer(v){if(running&&!paused)x=Math.max(-1,Math.min(1,x+v))}
+$("left").onpointerdown=()=>steer(-.2);
+$("right").onpointerdown=()=>steer(.2);
+
+function start(){
+hide();$("gameScreen").classList.remove("hidden");resize();
+distance=0;earned=0;lives=3;x=0;objects=[];spawn=0;
+running=true;paused=false;last=performance.now();requestAnimationFrame(loop)
+}
+function pause(){paused=!paused;if(paused)alert("Game paused. Press OK to continue.")}
+function loop(t){
+if(!running)return;
+if(paused){requestAnimationFrame(loop);return}
+let dt=Math.min(50,t-last);last=t;
+distance+=dt*.02;spawn+=dt;
+let speed=Number($("difficulty").value);
+if(spawn>1200/speed){spawn=0;objects.push({x:(Math.random()-.5)*1.5,y:-30,coin:Math.random()<.3,hit:false})}
+draw(dt);
+$("meters").textContent=Math.floor(distance);
+$("runCoins").textContent=earned;
+$("lives").textContent=lives;
+if(running)requestAnimationFrame(loop)
+}
+function draw(dt){
+let w=innerWidth,h=innerHeight*.65;
+ctx.clearRect(0,0,w,h);
+ctx.fillStyle="#78c9ed";ctx.fillRect(0,0,w,h*.3);
+ctx.fillStyle="#36883b";ctx.fillRect(0,h*.3,w,h);
+ctx.fillStyle="#50545a";ctx.beginPath();
+ctx.moveTo(w*.4,h*.3);ctx.lineTo(w*.6,h*.3);ctx.lineTo(w*.98,h);ctx.lineTo(w*.02,h);ctx.fill();
+ctx.strokeStyle="white";ctx.setLineDash([25,25]);ctx.beginPath();ctx.moveTo(w/2,h*.3);ctx.lineTo(w/2,h);ctx.stroke();ctx.setLineDash([]);
+for(let i=0;i<6;i++){
+let y=h*.3+(i*100+distance*2)%(h*.7);
+ctx.font="35px Arial";ctx.fillText("🌳",w*.12,y);ctx.fillText("🌳",w*.83,y)
+}
+for(let o of objects){
+o.y+=dt*.25*Number($("difficulty").value);
+let scale=Math.max(.2,(o.y-h*.3)/(h*.7));
+let px=w/2+o.x*w*.3*scale;
+ctx.font=(25+scale*25)+"px Arial";ctx.textAlign="center";
+ctx.fillText(o.coin?"🪙":"🚙",px,o.y);
+if(!o.hit&&o.y>h*.72&&o.y<h*.9&&Math.abs(px-(w/2+x*w*.23))<40){
+o.hit=true;
+if(o.coin)earned++;
+else{lives--;if(lives<=0)finish()}
+}
+}
+objects=objects.filter(o=>o.y<h+60);
+ctx.font="55px Arial";ctx.fillText(cars[selected],w/2+x*w*.23,h*.9)
+}
+function finish(){
+running=false;money+=earned;record=Math.max(record,Math.floor(distance));save();update();
+hide();$("end").classList.remove("hidden");
+$("finalDistance").textContent=Math.floor(distance);
+$("finalCoins").textContent=earned
+}
+update();
+</script>
+</body>
+</html>
