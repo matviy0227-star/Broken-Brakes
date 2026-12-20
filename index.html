@@ -1,417 +1,262 @@
 
-<!DOtml>
+<!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Broken Brakes 3D Ultra</title>
+<title>Broken Brakes 3D — New Edition</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center}
-button,select{padding:11px;margin:4px;border:0;border-radius:10px;font-weight:bold;font-size:15px}
-button{background:#ff9d18;color:#171717}
-input{width:90%;accent-color:orange}
-.panel{padding:12px;max-width:600px;margin:auto}
-.hidden{display:none!important}
-canvas{display:block;width:100%;height:72vh;touch-action:none}
-#gameScreen{position:relative;overflow:hidden}
-#hud{position:absolute;top:8px;width:100%;font-size:17px;text-shadow:2px 2px 4px black;pointer-events:none}
-#controls{position:absolute;bottom:8px;width:100%;display:flex;justify-content:space-around}
-#controls button{height:65px;width:29%;font-size:27px;touch-action:none}
-.setting{background:#202d40;padding:9px;margin:7px;border-radius:12px}
-label{display:block;margin:5px}
-.small{font-size:12px;color:#aaa}
+body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial}
+button,select{border:0;border-radius:13px;padding:13px;background:#167cff;color:white;font-size:17px;margin:5px}
+.screen{position:absolute;inset:0;z-index:5;background:linear-gradient(#163c5b,#101820);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:14px}
+.panel{width:min(92%,390px);padding:18px;border-radius:20px;background:#172d43;max-height:88vh;overflow:auto}
+h1{font-size:34px;color:#ffdc4b;text-shadow:0 3px 9px #000}
+label{display:block;margin:12px}
+select{width:100%;background:#29445d}
+#hud{display:none;position:absolute;z-index:2;top:10px;left:10px;right:10px;justify-content:space-between;font-size:18px;text-shadow:0 2px 5px black;pointer-events:none}
+#controls{display:none;position:absolute;z-index:3;bottom:20px;left:0;right:0;justify-content:space-between;padding:0 18px;pointer-events:none}
+.control{width:85px;height:85px;border-radius:50%;font-size:34px;background:#167cffbb;border:3px solid white;touch-action:none;pointer-events:auto}
+#brake{background:#e33b36bb;font-size:14px;width:75px;height:75px}
 </style>
 </head>
 <body>
 
-<div id="menu" class="panel">
-<h1>🚗 BROKEN BRAKES 3D</h1>
-<h2>ULTRA EDITION</h2>
-<p id="subtitle">Твої гальма зламалися! Виживи на дорозі!</p>
-<p>🪙 <span id="coins">0</span> | 🏆 <span id="record">0</span> м</p>
+<div class="screen" id="menu">
+<h1>BROKEN BRAKES<br>3D</h1>
+<p>НОВЕ ВИДАННЯ 🚗</p>
+<div class="panel">
 <button onclick="start()">▶ ГРАТИ</button>
-<button onclick="openGarage()">🚘 ГАРАЖ</button>
-<button onclick="openSettings()">⚙ НАЛАШТУВАННЯ</button>
+<button onclick="show('garage')">🏎 ГАРАЖ</button>
+<button onclick="show('settings')">⚙ НАЛАШТУВАННЯ</button>
+</div>
 </div>
 
-<div id="garage" class="panel hidden">
-<h2>🚘 ГАРАЖ</h2>
-<div id="carPreview" style="font-size:75px">🚗</div>
-<h3 id="carName"></h3>
-<p id="carPrice"></p>
-<button onclick="changeCar(-1)">⬅</button>
-<button onclick="changeCar(1)">➡</button>
-<br><button onclick="buyCar()">КУПИТИ / ОБРАТИ</button>
-<button onclick="home()">НАЗАД</button>
-</div>
-
-<div id="settings" class="panel hidden">
-<h2>⚙ НАЛАШТУВАННЯ</h2>
-
-<div class="setting">
-<h3>🌍 Мова</h3>
-<select id="language" onchange="changeLanguage()">
-<option value="uk">Українська</option>
-<option value="en">English</option>
-<option value="ru">Русский</option>
+<div class="screen" id="garage" style="display:none">
+<h1>ГАРАЖ</h1><div class="panel">
+<select id="car">
+<option value="0">Bugatti</option>
+<option value="1">Lamborghini</option>
+<option value="2">BMW</option>
+<option value="3">Mercedes</option>
+<option value="4">Chevrolet</option>
 </select>
-</div>
+<label>Колір кузова <input id="color" type="color" value="#167cff"></label>
+<button onclick="show('menu')">НАЗАД</button>
+</div></div>
 
-<div class="setting">
-<h3>⚡ FPS</h3>
-<select id="fps">
-<option>30</option><option>60</option><option>120</option>
-<option>144</option><option selected>240</option>
-</select>
-</div>
+<div class="screen" id="settings" style="display:none">
+<h1>НАЛАШТУВАННЯ</h1><div class="panel">
+<label>Складність<select id="difficulty"><option value="17">Легка</option><option value="25" selected>Нормальна</option><option value="34">Важка</option></select></label>
+<label>Карта<select id="map"><option value="0">Зелена траса</option><option value="1">Пустеля</option><option value="2">Джунглі</option><option value="3">Узбережжя</option></select></label>
+<label>Якість<select id="quality"><option value="1">Низька</option><option value="1.5" selected>Середня</option><option value="2">Висока</option></select></label>
+<label>Висота камери <input id="height" type="range" min="10" max="23" value="15"></label>
+<label>Чутливість <input id="sensitivity" type="range" min="3" max="12" value="7"></label>
+<label>Кнопки <input id="buttonSize" type="range" min="60" max="120" value="85"></label>
+<button onclick="show('menu')">НАЗАД</button>
+</div></div>
 
-<div class="setting">
-<h3>📷 КАМЕРА</h3>
-<label>Висота камери: <span id="heightVal">50</span></label>
-<input id="camHeight" type="range" min="20" max="90" value="50" oninput="showValues()">
-<label>Відстань: <span id="distanceVal">50</span></label>
-<input id="camDistance" type="range" min="20" max="100" value="50" oninput="showValues()">
-<label>Нахил: <span id="tiltVal">20</span></label>
-<input id="camTilt" type="range" min="0" max="50" value="20" oninput="showValues()">
-<label>Плавність: <span id="smoothVal">70</span></label>
-<input id="camSmooth" type="range" min="0" max="100" value="70" oninput="showValues()">
-<label><input id="shake" type="checkbox" checked> Тряска камери</label>
+<div id="hud">
+<span>🪙 <b id="coins">0</b></span>
+<span>📏 <b id="dist">0</b> м</span>
+<span>🏆 <b id="record">0</b></span>
 </div>
-
-<div class="setting">
-<h3>🎮 ІНТЕРФЕЙС</h3>
-<label>Розмір кнопок: <span id="sizeVal">65</span></label>
-<input id="buttonSize" type="range" min="40" max="100" value="65" oninput="showValues()">
-<label>Прозорість кнопок: <span id="opacityVal">85</span></label>
-<input id="buttonOpacity" type="range" min="20" max="100" value="85" oninput="showValues()">
-<label>Масштаб HUD: <span id="hudVal">100</span></label>
-<input id="hudScale" type="range" min="70" max="150" value="100" oninput="showValues()">
-<label>Колір інтерфейсу</label>
-<select id="uiColor" onchange="showValues()">
-<option value="#ff9d18">Помаранчевий</option>
-<option value="#24c7ff">Синій</option>
-<option value="#42e66b">Зелений</option>
-<option value="#d65cff">Фіолетовий</option>
-<option value="#ff4444">Червоний</option>
-</select>
-<label><input id="showSpeed" type="checkbox" checked> Показувати швидкість</label>
-<label><input id="showDistance" type="checkbox" checked> Показувати дистанцію</label>
-<label><input id="showCoins" type="checkbox" checked> Показувати монети</label>
-<label><input id="showLives" type="checkbox" checked> Показувати життя</label>
-</div>
-
-<div class="setting">
-<h3>🔊 ЗВУК</h3>
-<label><input id="sound" type="checkbox" checked> Звуки</label>
-<label><input id="engineSound" type="checkbox" checked> Звук двигуна</label>
-</div>
-
-<div class="setting">
-<h3>🎨 ГРАФІКА</h3>
-<select id="quality">
-<option value="2">Висока</option>
-<option value="1">Середня</option>
-<option value="0">Низька</option>
-</select>
-<select id="difficulty">
-<option value=".8">Легка</option>
-<option value="1" selected>Середня</option>
-<option value="1.5">Важка</option>
-</select>
-</div>
-
-<button onclick="saveSettings()">💾 ЗБЕРЕГТИ</button>
-<button onclick="resetSettings()">↩ СКИНУТИ</button>
-<button onclick="home()">НАЗАД</button>
-</div>
-
-<div id="gameScreen" class="hidden">
-<canvas id="game"></canvas>
-<div id="hud"></div>
 <div id="controls">
-<button id="left">⬅</button>
-<button onclick="pause()">Ⅱ</button>
-<button id="right">➡</button>
-</div>
+<button class="control" id="left">◀</button>
+<button class="control" id="brake">ГАЛЬМО</button>
+<button class="control" id="right">▶</button>
 </div>
 
-<div id="end" class="panel hidden">
+<div class="screen" id="over" style="display:none">
 <h1>💥 АВАРІЯ!</h1>
-<h2 id="endTitle">Гру завершено</h2>
-<p id="finalDistance"></p>
-<p id="finalCoins"></p>
-<button onclick="start()">🔄 ЩЕ РАЗ</button>
-<button onclick="home()">🏠 МЕНЮ</button>
+<h2 id="result"></h2>
+<button onclick="start()">ЩЕ РАЗ</button>
+<button onclick="show('menu')">МЕНЮ</button>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
 <script>
+let scene,camera,renderer,player;
+let traffic=[],coinsList=[],marks=[],plants=[];
+let running=false,steer=0,speed=0,distance=0,coins=0;
+let last=0,spawn=0,coinSpawn=0;
+let record=Number(localStorage.bbRecord||0);
 const $=id=>document.getElementById(id);
-const canvas=$("game"),ctx=canvas.getContext("2d");
-const defaults={
-language:"uk",fps:"240",camHeight:"50",camDistance:"50",
-camTilt:"20",camSmooth:"70",shake:true,buttonSize:"65",
-buttonOpacity:"85",hudScale:"100",uiColor:"#ff9d18",
-showSpeed:true,showDistance:true,showCoins:true,showLives:true,
-sound:true,engineSound:true,quality:"2",difficulty:"1"
-};
-let settings={...defaults};
-try{settings={...settings,...JSON.parse(localStorage.getItem("bbSettings")||"{}")}}catch(e){}
 
-let data={money:0,record:0,owned:[0],selected:0};
-try{data={...data,...JSON.parse(localStorage.getItem("bb3dUltra")||"{}")}}catch(e){}
-let money=data.money,record=data.record,owned=data.owned,selected=data.selected;
-
-const cars=[
-{emoji:"🚗",name:"Міська",price:0},
-{emoji:"🏎️",name:"Суперкар",price:100},
-{emoji:"🚙",name:"Позашляховик",price:180},
-{emoji:"🚓",name:"Поліція",price:300},
-{emoji:"🚕",name:"Таксі",price:400},
-{emoji:"🏎️",name:"Гіперкар",price:600}
-];
-
-const words={
-uk:{play:"▶ ГРАТИ",garage:"🚘 ГАРАЖ",settings:"⚙ НАЛАШТУВАННЯ",back:"НАЗАД",crash:"АВАРІЯ!",pause:"⏸ ПАУЗА"},
-en:{play:"▶ PLAY",garage:"🚘 GARAGE",settings:"⚙ SETTINGS",back:"BACK",crash:"CRASH!",pause:"⏸ PAUSED"},
-ru:{play:"▶ ИГРАТЬ",garage:"🚘 ГАРАЖ",settings:"⚙ НАСТРОЙКИ",back:"НАЗАД",crash:"АВАРИЯ!",pause:"⏸ ПАУЗА"}
-};
-
-let running=false,paused=false,distance=0,earned=0,lives=3;
-let playerX=0,steering=0,objects=[],world=0,spawn=0,last=0;
-let curve=0,targetCurve=0,engineOsc=null,engineGain=null,audio=null;
-
-function persist(){
-localStorage.setItem("bb3dUltra",JSON.stringify({money,record,owned,selected}));
-}
-function showMenuStats(){
-$("coins").textContent=money;$("record").textContent=record;
-}
-function hide(){
-["menu","garage","settings","gameScreen","end"].forEach(id=>$(id).classList.add("hidden"));
-}
-function home(){stopEngine();running=false;hide();$("menu").classList.remove("hidden");showMenuStats();}
-function openGarage(){hide();$("garage").classList.remove("hidden");showCar();}
-function openSettings(){hide();$("settings").classList.remove("hidden");loadSettingsUI();}
-function showCar(){
-$("carPreview").textContent=cars[carIndex].emoji;
-$("carName").textContent=cars[carIndex].name;
-$("carPrice").textContent=owned.includes(carIndex)?"Твоя машина":"Ціна: "+cars[carIndex].price;
-}
-let carIndex=selected;
-function changeCar(n){carIndex=(carIndex+n+cars.length)%cars.length;showCar();}
-function buyCar(){
-let c=cars[carIndex];
-if(owned.includes(carIndex)){selected=carIndex;persist();showCar();}
-else if(money>=c.price){money-=c.price;owned.push(carIndex);selected=carIndex;persist();showCar();}
-else alert("Недостатньо монет!");
+function show(id){
+document.querySelectorAll('.screen').forEach(e=>e.style.display='none');
+$(id).style.display='flex';
 }
 
-function loadSettingsUI(){
-for(let k in settings){
-let el=$(k);if(!el)continue;
-if(el.type==="checkbox")el.checked=settings[k];
-else el.value=settings[k];
+function mat(c,m=0){return new THREE.MeshStandardMaterial({color:c,roughness:.4,metalness:m});}
+function part(g,x,y,z,w,h,d,c,m=0){
+let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,m));
+o.position.set(x,y,z);g.add(o);return o;
 }
-showValues();
-}
-function showValues(){
-$("heightVal").textContent=$("camHeight").value;
-$("distanceVal").textContent=$("camDistance").value;
-$("tiltVal").textContent=$("camTilt").value;
-$("smoothVal").textContent=$("camSmooth").value;
-$("sizeVal").textContent=$("buttonSize").value;
-$("opacityVal").textContent=$("buttonOpacity").value;
-$("hudVal").textContent=$("hudScale").value;
-$("controls").style.opacity=$("buttonOpacity").value/100;
-$("controls").querySelectorAll("button").forEach(b=>b.style.height=$("buttonSize").value+"px");
-$("controls").querySelectorAll("button").forEach(b=>b.style.background=$("uiColor").value);
-$("hud").style.fontSize=(17*Number($("hudScale").value)/100)+"px";
-}
-function saveSettings(){
-for(let k in defaults){
-let el=$(k);if(!el)continue;
-settings[k]=el.type==="checkbox"?el.checked:el.value;
-}
-localStorage.setItem("bbSettings",JSON.stringify(settings));
-applyLanguage();
-home();
-}
-function resetSettings(){
-settings={...defaults};
-loadSettingsUI();
-}
-function changeLanguage(){
-settings.language=$("language").value;
-applyLanguage();
-}
-function applyLanguage(){
-let w=words[settings.language]||words.uk;
-$("menu").querySelector("button:nth-of-type(1)").textContent=w.play;
-$("menu").querySelector("button:nth-of-type(2)").textContent=w.garage;
-$("menu").querySelector("button:nth-of-type(3)").textContent=w.settings;
-}
-function resize(){
-let d=window.devicePixelRatio||1;
-canvas.width=Math.floor(innerWidth*d);
-canvas.height=Math.floor(innerHeight*.72*d);
-ctx.setTransform(d,0,0,d,0,0);
-}
-addEventListener("resize",resize);
 
-function sound(freq,dur,volume=.06){
-if(!settings.sound)return;
-try{
-audio=audio||new(window.AudioContext||window.webkitAudioContext)();
-let o=audio.createOscillator(),g=audio.createGain();
-o.frequency.value=freq;g.gain.value=volume;
-o.connect(g);g.connect(audio.destination);o.start();
-g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);
-o.stop(audio.currentTime+dur);
-}catch(e){}
+function makeCar(color){
+let g=new THREE.Group();
+part(g,0,.62,0,1.8,.55,3.7,color,.65);
+part(g,0,1.08,-.1,1.38,.72,1.9,'#172b3e',.35);
+part(g,0,1.12,.42,1.18,.42,.75,'#29465e',.3);
+part(g,0,.91,1.8,1.45,.14,.12,'#f9e7a0');
+part(g,-.55,.9,-1.86,.3,.2,.12,'#ff2222');
+part(g,.55,.9,-1.86,.3,.2,.12,'#ff2222');
+for(let x of [-.94,.94])for(let z of [-1.15,1.15]){
+let w=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.24,16),mat('#101114'));
+w.rotation.z=Math.PI/2;w.position.set(x,.38,z);g.add(w);
+let h=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.25,12),mat('#aeb9c5',.8));
+h.rotation.z=Math.PI/2;h.position.set(x,.38,z);g.add(h);
 }
-function startEngine(){
-if(!settings.sound||!settings.engineSound)return;
-try{
-audio=audio||new(window.AudioContext||window.webkitAudioContext)();
-stopEngine();
-engineOsc=audio.createOscillator();engineGain=audio.createGain();
-engineOsc.type="sawtooth";engineOsc.frequency.value=75;
-engineGain.gain.value=.012;
-engineOsc.connect(engineGain);engineGain.connect(audio.destination);engineOsc.start();
-}catch(e){}
+return g;
 }
-function stopEngine(){
-try{if(engineOsc){engineOsc.stop();engineOsc=null;}}catch(e){}
-}
-function start(){
-hide();$("gameScreen").classList.remove("hidden");resize();
-distance=0;earned=0;lives=3;playerX=0;steering=0;
-objects=[];world=0;spawn=0;curve=0;targetCurve=0;
-running=true;paused=false;last=performance.now();
-applyLanguage();showValues();startEngine();
+
+function init(){
+if(renderer)return;
+scene=new THREE.Scene();
+scene.background=new THREE.Color('#80cafa');
+scene.fog=new THREE.Fog('#80cafa',40,130);
+camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,200);
+camera.position.set(0,15,11);
+camera.lookAt(0,0,-8);
+renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x526b3e,2));
+let sun=new THREE.DirectionalLight(0xffffff,2.5);
+sun.position.set(-8,18,8);sun.castShadow=true;scene.add(sun);
+world();
+window.addEventListener('resize',resize);
 requestAnimationFrame(loop);
 }
-function pause(){
-if(!running)return;
-paused=!paused;
-if(paused){stopEngine();$("hud").textContent=words[settings.language].pause;}
-else{last=performance.now();startEngine();requestAnimationFrame(loop);}
-}
-function updateHUD(){
-let bits=[];
-if(settings.showSpeed)bits.push("⚡ "+Math.floor(100+Math.sin(distance)*15)+" км/год");
-if(settings.showDistance)bits.push("🚗 "+Math.floor(distance)+" м");
-if(settings.showCoins)bits.push("🪙 "+earned);
-if(settings.showLives)bits.push("❤️ "+lives);
-$("hud").textContent=bits.join(" | ");
-}
-function loop(t){
-if(!running||paused)return;
-let fps=Number(settings.fps);
-if(t-last<1000/fps){requestAnimationFrame(loop);return;}
-let dt=Math.min(40,t-last);last=t;
-let speed=Number(settings.difficulty);
-distance+=dt*.025*speed;world+=dt*.001*speed;spawn+=dt;
-playerX+=steering*dt*.0025;
-playerX=Math.max(-.9,Math.min(.9,playerX));
-curve+=(targetCurve-curve)*dt*(Number(settings.camSmooth)/100)*.001;
-if(Math.random()<.004)targetCurve=(Math.random()-.5)*.9;
-if(spawn>1150/speed){spawn=0;objects.push({x:(Math.random()-.5)*1.55,z:0,coin:Math.random()<.35,hit:false});}
-draw(dt);updateHUD();
-if(running)requestAnimationFrame(loop);
-}
-function polygon(points,color){
-ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...points[0]);
-for(let p of points.slice(1))ctx.lineTo(...p);
-ctx.closePath();ctx.fill();
-}
-function draw(dt){
-let w=innerWidth,h=innerHeight*.72;
-let height=Number(settings.camHeight)/100;
-let top=h*(.24+height*.18);
-let cameraDistance=Number(settings.camDistance)/100;
-let tilt=Number(settings.camTilt)/100;
-let camShift=(tilt-.5)*h*.1;
-let center=w/2+curve*w*.2;
-let roadTop=w*(.12+cameraDistance*.05);
-let roadBottom=w*.46;
-let roadLeft=center-roadBottom,roadRight=center+roadBottom;
 
-let sky=ctx.createLinearGradient(0,0,0,h*.5);
-sky.addColorStop(0,"#3b9de8");sky.addColorStop(1,"#d1edff");
-ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-ctx.fillStyle="#ffe58b";ctx.beginPath();ctx.arc(w*.82,h*.13,27,0,7);ctx.fill();
+function world(){
+part(scene,0,-.55,-45,110,1,150,'#4c9c48');
+part(scene,0,.02,-45,12,.15,150,'#30353a');
+for(let x of [-6,6])part(scene,x,.1,-45,.2,.1,150,'#eee');
+for(let x of [-2,2])for(let i=0;i<16;i++){
+let s=part(scene,x,.13,-i*8,.13,.08,3.5,'#fff');marks.push(s);
+}
+for(let i=0;i<25;i++){tree(-9,-i*5);tree(9,-i*5-2);}
+}
 
-ctx.fillStyle="#368743";ctx.fillRect(0,top,w,h-top);
-polygon([[center-roadTop,top],[center+roadTop,top],[roadRight,h],[roadLeft,h]],"#41474f");
+function tree(x,z){
+let g=new THREE.Group();
+let t=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,1.5,8),mat('#79512e'));
+t.position.y=.75;g.add(t);
+let c=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.7,8),mat('#167a36'));
+c.position.y=2.3;g.add(c);
+g.position.set(x,0,z);scene.add(g);plants.push(g);
+}
 
-ctx.strokeStyle="white";ctx.lineWidth=4;
-ctx.beginPath();ctx.moveTo(center-roadTop,top);ctx.lineTo(roadLeft,h);
-ctx.moveTo(center+roadTop,top);ctx.lineTo(roadRight,h);ctx.stroke();
+function clean(){
+traffic.forEach(o=>scene.remove(o));
+coinsList.forEach(o=>scene.remove(o));
+traffic=[];coinsList=[];
+}
 
-ctx.strokeStyle="#f6e6a4";ctx.lineWidth=4;ctx.setLineDash([24,24]);
-ctx.beginPath();ctx.moveTo(center,top);ctx.lineTo(center,h);ctx.stroke();ctx.setLineDash([]);
+function start(){
+init();clean();
+if(player)scene.remove(player);
+player=makeCar($('color').value);
+player.position.set(0,0,5);scene.add(player);
+distance=0;coins=0;speed=0;steer=0;spawn=0;coinSpawn=0;
+$('coins').textContent='0';$('dist').textContent='0';
+$('record').textContent=record;
+$('hud').style.display='flex';$('controls').style.display='flex';
+document.querySelectorAll('.screen').forEach(e=>e.style.display='none');
+applyMap();running=true;
+}
 
-let count=settings.quality==="0"?4:settings.quality==="1"?6:9;
-for(let i=0;i<count;i++){
-let z=(i/count+world*.25)%1,y=top+z*z*(h-top);
-let scale=.3+z*.9,offset=w*(.17+z*.23);
-ctx.font=(22+scale*23)+"px Arial";ctx.textAlign="center";
-ctx.fillText("🌳",center-offset,y);
-ctx.fillText("🌳",center+offset,y);
-if(settings.quality==="2"&&i%2===0){
-ctx.font=(20+scale*18)+"px Arial";
-ctx.fillText("🏠",center-offset*1.35,y-12);
-ctx.fillText("🏡",center+offset*1.35,y-12);
-}
-}
-for(let o of objects){
-o.z+=dt*.00055*Number(settings.difficulty);
-let z=o.z,y=top+z*z*(h-top);
-let px=center+o.x*w*.3*z;
-ctx.font=(22+z*36)+"px Arial";ctx.textAlign="center";
-ctx.fillText(o.coin?"🪙":"🚙",px,y);
-let playerScreenX=center+playerX*w*.22;
-if(!o.hit&&z>.78&&z<.97&&Math.abs(px-playerScreenX)<45){
-o.hit=true;
-if(o.coin){earned++;sound(850,.1);}
-else{lives--;sound(130,.25);if(lives<=0)finish();}
-}
-}
-objects=objects.filter(o=>o.z<1.1);
-let carX=center+playerX*w*.22;
-let carY=h*(.86+height*.05)+camShift;
-ctx.fillStyle="rgba(0,0,0,.3)";
-ctx.beginPath();ctx.ellipse(carX,carY,40,11,0,0,7);ctx.fill();
-ctx.font=(48+cameraDistance*25)+"px Arial";
-ctx.fillText(cars[selected].emoji,carX,carY);
-if(settings.shake&&lives<3){
-ctx.globalAlpha=.2;ctx.fillStyle="white";ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
-}
-}
-function finish(){
-running=false;stopEngine();money+=earned;
-record=Math.max(record,Math.floor(distance));persist();showMenuStats();
-hide();$("end").classList.remove("hidden");
-$("endTitle").textContent=words[settings.language].crash;
-$("finalDistance").textContent="Відстань: "+Math.floor(distance)+" м";
-$("finalCoins").textContent="Монети: "+earned;
-}
-function steer(v){if(running&&!paused)steering=v;}
-["left","right"].forEach(id=>{
-let el=$(id),v=id==="left"?-1:1;
-el.onpointerdown=e=>{e.preventDefault();steer(v);};
-el.onpointerup=()=>steer(0);
-el.onpointercancel=()=>steer(0);
-el.onpointerleave=()=>steer(0);
+function applyMap(){
+let c=['#4c9c48','#c99a53','#286b34','#45aebc'][Number($('map').value)];
+scene.children.forEach(o=>{
+if(o.isMesh&&o.position.y===-.55)o.material.color.set(c);
 });
-addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")steer(-1);if(e.key==="ArrowRight"||e.key==="d")steer(1);});
-addEventListener("keyup",e=>{if(["ArrowLeft","ArrowRight","a","d"].includes(e.key))steer(0);});
+scene.background=new THREE.Color(Number($('map').value)===1?'#edc57f':'#80cafa');
+}
 
-loadSettingsUI();
-applyLanguage();
-showMenuStats();
+function trafficCar(){
+let lanes=[-4,0,4];
+let c=makeCar(['#ef3333','#eeeeee','#222222','#ffb300','#8e50db'][Math.floor(Math.random()*5)]);
+c.scale.set(.9,.9,.9);
+c.position.set(lanes[Math.floor(Math.random()*3)],0,-85);
+scene.add(c);traffic.push(c);
+}
+
+function coin(){
+let lanes=[-4,0,4];
+let c=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,8,18),mat('#ffcf20',.7));
+c.position.set(lanes[Math.floor(Math.random()*3)],1,-80);
+scene.add(c);coinsList.push(c);
+}
+
+function crash(){
+if(!running)return;
+running=false;
+$('hud').style.display='none';$('controls').style.display='none';
+if(distance>record){record=Math.floor(distance);localStorage.bbRecord=record;}
+$('result').textContent=Math.floor(distance)+' м | Монет: '+coins;
+show('over');
+}
+
+function loop(t){
+requestAnimationFrame(loop);
+let dt=Math.min((t-last)/1000||0,.04);last=t;
+if(running){
+let target=Number($('difficulty').value);
+speed+=(target-speed)*dt*1.4;
+distance+=speed*dt;
+player.position.x+=steer*Number($('sensitivity').value)*dt;
+player.position.x=Math.max(-4.4,Math.min(4.4,player.position.x));
+player.rotation.z=-steer*.09;
+camera.position.y=Number($('height').value);
+camera.position.x+=(player.position.x*.3-camera.position.x)*dt*2;
+camera.lookAt(player.position.x*.2,0,-9);
+marks.forEach(s=>{s.position.z+=speed*dt;if(s.position.z>8)s.position.z-=128;});
+plants.forEach(s=>{s.position.z+=speed*dt;if(s.position.z>12)s.position.z-=130;});
+spawn+=dt;coinSpawn+=dt;
+if(spawn>1.35){trafficCar();spawn=0;}
+if(coinSpawn>1){coin();coinSpawn=0;}
+for(let i=traffic.length-1;i>=0;i--){
+let o=traffic[i];o.position.z+=speed*dt;
+if(Math.abs(o.position.z-player.position.z)<2.2&&Math.abs(o.position.x-player.position.x)<1.5){crash();break;}
+if(o.position.z>12){scene.remove(o);traffic.splice(i,1);}
+}
+for(let i=coinsList.length-1;i>=0;i--){
+let o=coinsList[i];o.position.z+=speed*dt;o.rotation.y+=dt*3;
+if(Math.abs(o.position.z-player.position.z)<1.8&&Math.abs(o.position.x-player.position.x)<1.4){
+coins++;$('coins').textContent=coins;scene.remove(o);coinsList.splice(i,1);
+}else if(o.position.z>12){scene.remove(o);coinsList.splice(i,1);}
+}
+$('dist').textContent=Math.floor(distance);
+}
+renderer.render(scene,camera);
+}
+
+function resize(){
+if(!renderer)return;
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+}
+
+function hold(id,value){
+let e=$(id);
+e.addEventListener('pointerdown',ev=>{ev.preventDefault();steer=value;});
+['pointerup','pointercancel','pointerleave'].forEach(k=>e.addEventListener(k,()=>{if(steer===value)steer=0;}));
+}
+hold('left',-1);hold('right',1);
+$('brake').addEventListener('pointerdown',()=>speed*=.55);
+$('buttonSize').addEventListener('input',e=>{
+document.querySelectorAll('.control').forEach(b=>{
+b.style.width=e.target.value+'px';b.style.height=e.target.value+'px';
+});
+});
+$('quality').addEventListener('change',e=>{
+if(renderer)renderer.setPixelRatio(Math.min(devicePixelRatio,Number(e.target.value)));
+});
 </script>
 </body>
 </html>
