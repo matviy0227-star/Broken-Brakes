@@ -1,10 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Broken Brakes</title>
-
+<title>Broken Brakes 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10243a;color:white;font:16px Arial;overflow:hidden}
@@ -19,24 +19,27 @@ h1{color:#ffdb48;margin:10px}
 label{display:block;margin:10px}
 select{width:90%}
 #hud{display:none;position:absolute;top:8px;left:8px;right:8px;z-index:2;justify-content:space-between;pointer-events:none;text-shadow:1px 2px 4px black;gap:4px;font-size:14px}
-#controls{display:none;position:absolute;bottom:14px;left:0;right:0;z-index:3;justify-content:space-between;padding:0 12px;pointer-events:none;align-items:center}
-.control{width:82px;height:82px;border-radius:50%;border:2px solid white;touch-action:none;pointer-events:auto;font-size:24px;background:#147cffbb}
-#brake{background:#c33a36bb;font-size:13px}
+#controls{display:none;position:absolute;bottom:14px;left:0;right:0;z-index:3;justify-content:space-between;padding:0 10px;pointer-events:none;align-items:center}
+.control{width:72px;height:72px;border-radius:18px;border:2px solid white;touch-action:none;pointer-events:auto;font-size:22px;background:#147cffbb}
+#brake{background:#c33a36bb;font-size:12px}
+#nitro{background:#9b42dfbb}
 .small{font-size:13px;color:#cbdce9}
 .item{border-bottom:1px solid #456;padding:8px}
 input[type=range]{width:80%}
 #extraHud{display:none;position:absolute;top:32px;left:8px;z-index:4;align-items:center;gap:8px}
 #combo{color:#ffdc55;font-weight:bold;text-shadow:1px 2px 3px black}
-#nitro{background:#9b42dfbb}
 #pauseBtn{padding:5px 12px}
 #notice{color:#ffdc55}
+.colors{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:18px}
+.colorBtn{width:43px;height:43px;border:3px solid white;border-radius:50%;padding:0}
+#selectedColor{width:55px;height:55px;border:3px solid white;border-radius:50%;margin:auto}
 </style>
 </head>
 <body>
 
 <div class="screen" id="menu" style="display:flex">
 <h1>BROKEN BRAKES 3D</h1>
-<p class="small">⚡ MEGA UPDATE</p>
+<p class="small">⚡ COLOR UPDATE</p>
 <div class="panel">
 <p id="balance"></p>
 <button onclick="startGame()">🚗 Грати</button>
@@ -49,54 +52,34 @@ input[type=range]{width:80%}
 </div>
 
 <div class="screen" id="garage">
-<h1>Гараж</h1>
+<h1>🎨 ГАРАЖ</h1>
 <div class="panel">
-<label>Машина
-<select id="carModel">
-<option>Bugatti</option>
-<option>Lamborghini</option>
-<option>BMW</option>
-<option>Mercedes</option>
-<option>Chevrolet</option>
-</select>
-</label>
-<label>Колір
-<input id="carColor" type="color" value="#1688ff">
-</label>
+<p>Обери колір кузова:</p>
+<div id="selectedColor"></div>
+<div class="colors">
+<button class="colorBtn" style="background:#111111" onclick="setColor('#111111')"></button>
+<button class="colorBtn" style="background:#ffffff" onclick="setColor('#ffffff')"></button>
+<button class="colorBtn" style="background:#ff2020" onclick="setColor('#ff2020')"></button>
+<button class="colorBtn" style="background:#1677ff" onclick="setColor('#1677ff')"></button>
+<button class="colorBtn" style="background:#00d878" onclick="setColor('#00d878')"></button>
+<button class="colorBtn" style="background:#ffd000" onclick="setColor('#ffd000')"></button>
+<button class="colorBtn" style="background:#a020f0" onclick="setColor('#a020f0')"></button>
+<button class="colorBtn" style="background:#ff7900" onclick="setColor('#ff7900')"></button>
+</div>
+<p class="small">Колір збережеться автоматично.</p>
 <button onclick="show('menu')">Назад</button>
 </div>
 </div>
 
 <div class="screen" id="shop">
-<h1>Магазин</h1>
+<h1>🛒 Магазин</h1>
 <div class="panel">
 <p id="shopBalance"></p>
-
-<div class="item">
-🛡 Щит на матч
-<button onclick="buy('shield',75)">75 🪙</button>
-</div>
-
-<div class="item">
-❤️ +1 серце на матч
-<button onclick="buy('heart',100)">100 🪙</button>
-</div>
-
-<div class="item">
-🪙 ×2 на 1 хвилину
-<button onclick="boost(60,25)">25 🪙</button>
-</div>
-
-<div class="item">
-🪙 ×2 на 2 хвилини
-<button onclick="boost(120,50)">50 🪙</button>
-</div>
-
-<div class="item">
-🪙 ×2 на 5 хвилин
-<button onclick="boost(300,125)">125 🪙</button>
-</div>
-
+<div class="item">🛡 Щит на матч <button onclick="buy('shield',75)">75 🪙</button></div>
+<div class="item">❤️ +1 серце на матч <button onclick="buy('heart',100)">100 🪙</button></div>
+<div class="item">🪙 ×2 на 1 хвилину <button onclick="boost(60,25)">25 🪙</button></div>
+<div class="item">🪙 ×2 на 2 хвилини <button onclick="boost(120,50)">50 🪙</button></div>
+<div class="item">🪙 ×2 на 5 хвилин <button onclick="boost(300,125)">125 🪙</button></div>
 <p id="notice"></p>
 <button onclick="show('menu')">Назад</button>
 </div>
@@ -105,44 +88,28 @@ input[type=range]{width:80%}
 <div class="screen" id="settings">
 <h1>Налаштування</h1>
 <div class="panel">
-
 <label>Складність
 <select id="difficulty">
 <option value="17">Легка</option>
 <option value="25">Нормальна</option>
 <option value="34">Важка</option>
-</select>
-</label>
-
+</select></label>
 <label>Карта
 <select id="map">
 <option value="0">Зелена траса</option>
 <option value="1">Пустеля</option>
 <option value="2">Джунглі</option>
 <option value="3">Узбережжя</option>
-</select>
-</label>
-
+</select></label>
 <label>Якість
 <select id="quality">
 <option value="1">Низька</option>
 <option value="1.5">Середня</option>
 <option value="2">Висока</option>
-</select>
-</label>
-
-<label>Камера
-<input id="cameraHeight" type="range" min="12" max="27" value="19">
-</label>
-
-<label>Чутливість
-<input id="sensitivity" type="range" min="3" max="12" value="7">
-</label>
-
-<label>Розмір кнопок
-<input id="buttonSize" type="range" min="60" max="120" value="82">
-</label>
-
+</select></label>
+<label>Камера <input id="cameraHeight" type="range" min="12" max="27" value="19"></label>
+<label>Чутливість <input id="sensitivity" type="range" min="3" max="12" value="7"></label>
+<label>Розмір кнопок <input id="buttonSize" type="range" min="60" max="120" value="72"></label>
 <button onclick="show('menu')">Назад</button>
 </div>
 </div>
@@ -193,41 +160,23 @@ input[type=range]{width:80%}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
-
 <script>
 const $=id=>document.getElementById(id);
 const key='brokenBrakesSave3';
 
 let save={
-coins:0,
-best:0,
-shield:0,
-heart:0,
-boostUntil:0,
-scores:[],
-carModel:'0',
-carColor:'#1688ff',
-difficulty:'25',
-map:'0',
-quality:'1.5',
-cameraHeight:'19',
-sensitivity:'7',
-buttonSize:'82'
+coins:0,best:0,shield:0,heart:0,boostUntil:0,
+scores:[],carColor:'#1688ff',difficulty:'25',
+map:'0',quality:'1.5',cameraHeight:'19',
+sensitivity:'7',buttonSize:'72'
 };
 
-try{
-Object.assign(save,JSON.parse(localStorage.getItem(key)||'{}'));
-}catch(e){}
+try{Object.assign(save,JSON.parse(localStorage.getItem(key)||'{}'))}catch(e){}
 
-const fields=[
-'carModel','carColor','difficulty','map',
-'quality','cameraHeight','sensitivity','buttonSize'
-];
+const fields=['carColor','difficulty','map','quality','cameraHeight','sensitivity','buttonSize'];
 
 function persist(){
-try{
-localStorage.setItem(key,JSON.stringify(save));
-}catch(e){}
+try{localStorage.setItem(key,JSON.stringify(save))}catch(e){}
 }
 
 fields.forEach(k=>{
@@ -236,11 +185,17 @@ $(k).addEventListener('input',()=>{
 save[k]=$(k).value;
 persist();
 if(k==='buttonSize')sizeButtons();
-if(k==='quality'&&renderer){
-renderer.setPixelRatio(Math.min(devicePixelRatio,+save.quality));
+if(k==='quality'&&renderer)renderer.setPixelRatio(Math.min(devicePixelRatio,+save.quality));
+});
+});
+
+function setColor(c){
+save.carColor=c;
+$('selectedColor').style.background=c;
+persist();
 }
-});
-});
+
+$('selectedColor').style.background=save.carColor;
 
 function sizeButtons(){
 document.querySelectorAll('.control').forEach(b=>{
@@ -248,130 +203,94 @@ b.style.width=save.buttonSize+'px';
 b.style.height=save.buttonSize+'px';
 });
 }
-
 sizeButtons();
 
 function show(id){
-document.querySelectorAll('.screen').forEach(x=>{
-x.style.display='none';
-});
-
+document.querySelectorAll('.screen').forEach(x=>x.style.display='none');
 $(id).style.display='flex';
-
-$('balance').textContent='🪙 '+save.coins+' | 🏆 '+save.best+' м';
-
-$('shopBalance').textContent=
-'Баланс: '+save.coins+' 🪙 | 🛡 '+save.shield+' | ❤️ '+save.heart;
-
+$('balance').textContent='🪙 '+save.coins+' | 🏆 '+save.best+' м;
+$('shopBalance').textContent='Баланс: '+save.coins+' 🪙 | 🛡 '+save.shield+' | ❤️ '+save.heart;
 $('notice').textContent='';
-
+if(id==='garage')$('selectedColor').style.background=save.carColor;
 if(id==='leaders'){
 $('scores').replaceChildren();
-
 save.scores.forEach((s,i)=>{
 let p=document.createElement('p');
 p.textContent=(i+1)+'. '+s+' м';
 $('scores').appendChild(p);
 });
-
-if(!save.scores.length){
-$('scores').textContent='Поки немає рекордів.';
-}
+if(!save.scores.length)$('scores').textContent='Поки немає рекордів.';
 }
 }
 
 function buy(type,price){
-if(save.coins<price){
-$('notice').textContent='Не вистачає монет!';
-return;
-}
-
-save.coins-=price;
-save[type]++;
-persist();
-show('shop');
-$('notice').textContent='Куплено!';
+if(save.coins<price){$('notice').textContent='Не вистачає монет!';return}
+save.coins-=price;save[type]++;persist();show('shop');$('notice').textContent='Куплено!';
 }
 
 function boost(sec,price){
-if(save.coins<price){
-$('notice').textContent='Не вистачає монет!';
-return;
-}
-
+if(save.coins<price){$('notice').textContent='Не вистачає монет!';return}
 save.coins-=price;
 save.boostUntil=Math.max(Date.now(),save.boostUntil)+sec*1000;
-persist();
-show('shop');
-$('notice').textContent='Множник ×2 активовано!';
+persist();show('shop');$('notice').textContent='Множник ×2 активовано!';
 }
 
-let combo=0;
-let comboTime=0;
-let runCoins=0;
-let nitroTime=0;
-let nitroReady=1;
-let paused=false;
-
+let combo=0,comboTime=0,runCoins=0,nitroTime=0,nitroReady=1,paused=false;
 let scene,camera,renderer,player;
 let traffic=[],tokens=[];
 let running=false,steer=0,braking=false;
 let progress=0,speed=0,last=0,tc=0,cc=0;
 let offset=0,hp=1,shield=0,worldMap=-1,world;
 
-function roadX(s){
-return Math.sin(s*.009)*7+Math.sin(s*.0035)*4;
+function roadX(s){return Math.sin(s*.009)*7+Math.sin(s*.0035)*4}
+function angle(s){return -Math.atan((roadX(s+1)-roadX(s-1))/2)}
+function mat(c,metal=0){
+return new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:.35});
+}
+function box(parent,x,y,z,w,h,d,c,metal=0){
+let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,metal));
+m.position.set(x,y,z);parent.add(m);return m;
 }
 
-function angle(s){
-return -Math.atan((roadX(s+1)-roadX(s-1))/2);
+/* Виправлена видима модель машини */
+function car(c){
+let g=new THREE.Group();
+let bodyMat=mat(c,.65);
+let trim=mat('#8e9baa',.7);
+
+function part(x,y,z,w,h,d,material){
+let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+m.position.set(x,y,z);g.add(m);return m;
 }
 
-function mat(c){
-return new THREE.MeshStandardMaterial({color:c});
-}
+part(0,.52,0,1.95,.38,3.9,mat('#222831',.3));
+part(0,.76,0,1.9,.43,3.75,bodyMat);
+part(0,.98,-1.05,1.84,.15,1.45,bodyMat);
+part(0,1.17,.12,1.42,.62,1.65,mat('#142b40',.5));
+part(0,1.49,.15,1.48,.10,1.25,bodyMat);
 
-function box(parent,x,y,z,w,h,d,c){
-let m=new THREE.Mesh(
-new THREE.BoxGeometry(w,h,d),mat(c)
-);
-m.position.set(x,y,z);
-parent.add(m);
-return m;
-}
+/* Світлі контури, щоб чорний кузов було видно */
+part(0,.97,-1.94,1.75,.07,.07,trim);
+part(0,.97,1.94,1.75,.07,.07,trim);
+part(-.97,.72,0,.045,.18,3.4,trim);
+part(.97,.72,0,.045,.18,3.4,trim);
 
-function car(c,model=0){
-let g=new THREE.Group(),w=1.9+model*.035;
+/* Фари */
+part(-.65,.86,-1.98,.42,.14,.07,mat('#fff3b0',.2));
+part(.65,.86,-1.98,.42,.14,.07,mat('#fff3b0',.2));
+part(-.65,.86,1.98,.42,.14,.07,mat('#ff2222'));
+part(.65,.86,1.98,.42,.14,.07,mat('#ff2222'));
 
-box(g,0,.48,0,w,.35,3.8,'#202632');
-box(g,0,.73,0,w,.45,3.65,c);
-box(g,0,.94,-1.15,w*.94,.18,1.25,c);
-box(g,0,1.19,.12,w*.73,.65,1.5,'#192c40');
-box(g,0,1.55,.18,w*.72,.12,1.12,c);
-box(g,0,.83,-1.86,w*.8,.16,.08,'#f7f1c2');
-box(g,0,.82,1.86,w*.86,.18,.09,'#ff3131');
-box(g,0,1.02,1.55,w*.95,.1,.35,c);
+/* Колеса */
+for(let x of [-1.02,1.02]){
+for(let z of [-1.22,1.22]){
+let tire=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.27,16),mat('#101216'));
+tire.rotation.z=Math.PI/2;
+tire.position.set(x,.4,z);g.add(tire);
 
-for(let x of [-w/2,w/2]){
-for(let z of [-1.15,1.15]){
-
-let m=new THREE.Mesh(
-new THREE.CylinderGeometry(.39,.39,.25,12),
-mat('#17191d')
-);
-
-m.rotation.z=Math.PI/2;
-m.position.set(x,.4,z);
-g.add(m);
-
-let hub=new THREE.Mesh(
-new THREE.CylinderGeometry(.19,.19,.27,10),
-mat('#aab7c7')
-);
-
+let hub=new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.29,12),trim);
 hub.rotation.z=Math.PI/2;
-hub.position.copy(m.position);
-g.add(hub);
+hub.position.set(x,.4,z);g.add(hub);
 }
 }
 return g;
@@ -384,31 +303,20 @@ o.rotation.y=angle(s);
 
 function init(){
 if(renderer)return;
-
 scene=new THREE.Scene();
-camera=new THREE.PerspectiveCamera(
-57,innerWidth/innerHeight,.1,500
-);
-
+camera=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,.1,500);
 renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,+save.quality));
 document.body.prepend(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(
-0xffffff,0x536b42,2
-));
-
+scene.add(new THREE.HemisphereLight(0xffffff,0x536b42,2));
 let sun=new THREE.DirectionalLight(0xffffff,2.2);
-sun.position.set(-25,40,20);
-scene.add(sun);
-
+sun.position.set(-25,40,20);scene.add(sun);
 window.addEventListener('resize',()=>{
 camera.aspect=innerWidth/innerHeight;
 camera.updateProjectionMatrix();
 renderer.setSize(innerWidth,innerHeight);
 });
-
 requestAnimationFrame(loop);
 }
 
@@ -420,59 +328,35 @@ if(o.geometry)o.geometry.dispose();
 if(o.material)o.material.dispose();
 });
 }
-
-world=new THREE.Group();
-scene.add(world);
+world=new THREE.Group();scene.add(world);
 worldMap=+save.map;
-
 let colors=['#4b9846','#d5aa69','#327a40','#72b99b'];
-
-scene.background=new THREE.Color(
-['#85cafa','#f1c47e','#9bd9b5','#8bd9e8'][worldMap]
-);
-
+scene.background=new THREE.Color(['#85cafa','#f1c47e','#9bd9b5','#8bd9e8'][worldMap]);
 scene.fog=new THREE.Fog(scene.background,65,190);
 box(world,0,-1,-1300,400,1,3000,colors[worldMap]);
 
 for(let s=0;s<2600;s+=10){
 let a=angle(s+5),x=roadX(s+5);
-
 let r=box(world,x,0,-s-5,13,.15,10.5,'#30363b');
 r.rotation.y=a;
-
 for(let l of [-6.2,6.2,-2.1,2.1]){
-let m=box(
-world,x+l,.1,-s-5,.12,.04,
-Math.abs(l)>5?10:4,'#eeeeee'
-);
+let m=box(world,x+l,.1,-s-5,.12,.04,Math.abs(l)>5?10:4,'#eeeeee');
 m.rotation.y=a;
 }
-
 if(s%80===0){
 for(let side of [-1,1]){
 let xx=x+side*24;
-
-box(world,xx,2,-s,5,4,5,
-worldMap===1?'#b88b60':'#728b9b');
-
+box(world,xx,2,-s,5,4,5,worldMap===1?'#b88b60':'#728b9b');
 box(world,xx,4.2,-s,5.5,.4,5.5,'#475a67');
 box(world,xx,2.6,-s+2.55,3,1,.1,'#a6ddf5');
 }
 }
-
 if(s%20===0){
 for(let side of [-1,1]){
 let xx=x+side*(11+Math.random()*7);
-
 box(world,xx,1,-s,.35,2,.35,'#795333');
-
-let t=new THREE.Mesh(
-new THREE.ConeGeometry(1.4,3,7),
-mat(worldMap===1?'#6e9a48':'#26713c')
-);
-
-t.position.set(xx,3,-s);
-world.add(t);
+let t=new THREE.Mesh(new THREE.ConeGeometry(1.4,3,7),mat(worldMap===1?'#6e9a48':'#26713c'));
+t.position.set(xx,3,-s);world.add(t);
 }
 }
 }
@@ -481,322 +365,157 @@ world.add(t);
 function clear(){
 for(let o of [...traffic,...tokens]){
 scene.remove(o);
-o.traverse(m=>{
-if(m.geometry)m.geometry.dispose();
-if(m.material)m.material.dispose();
-});
+o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose()});
 }
-
-traffic=[];
-tokens=[];
-
+traffic=[];tokens=[];
 if(player)scene.remove(player);
 }
 
 function startGame(){
-if(typeof THREE==='undefined'){
-alert('Потрібен інтернет для запуску 3D');
-return;
-}
-
-init();
-clear();
-
+if(typeof THREE==='undefined'){alert('Потрібен інтернет для запуску 3D');return}
+init();clear();
 if(worldMap!==+save.map)build();
-
-player=car(save.carColor,+save.carModel);
+player=car(save.carColor);
 scene.add(player);
-
-progress=0;
-speed=0;
-offset=0;
-steer=0;
-braking=false;
-tc=0;
-cc=0;
-
-hp=1+(save.heart>0?1:0);
-shield=save.shield>0?1:0;
-
+progress=0;speed=0;offset=0;steer=0;braking=false;tc=0;cc=0;
+hp=1+(save.heart>0?1:0);shield=save.shield>0?1:0;
 if(save.heart>0)save.heart--;
 if(shield)save.shield--;
-
 persist();
-
-document.querySelectorAll('.screen').forEach(x=>{
-x.style.display='none';
-});
-
-$('hud').style.display='flex';
-$('controls').style.display='flex';
-
-combo=0;
-comboTime=0;
-runCoins=0;
-nitroTime=0;
-nitroReady=1;
-paused=false;
-
+document.querySelectorAll('.screen').forEach(x=>x.style.display='none');
+$('hud').style.display='flex';$('controls').style.display='flex';
+combo=0;comboTime=0;runCoins=0;nitroTime=0;nitroReady=1;paused=false;
 $('extraHud').style.display='flex';
-
-running=true;
-last=performance.now();
-hud();
+running=true;last=performance.now();hud();
 }
 
 function spawnTraffic(){
 let s=progress+90+Math.random()*35;
 let l=[-4,0,4][Math.floor(Math.random()*3)];
-
-let o=car(
-['#e63b35','#eeeeee','#222831','#ffb52d']
-[Math.floor(Math.random()*4)]
-);
-
-place(o,s,l);
-o.userData={s,l};
-scene.add(o);
-traffic.push(o);
+let o=car(['#e63b35','#eeeeee','#222831','#ffb52d'][Math.floor(Math.random()*4)]);
+place(o,s,l);o.userData={s,l};scene.add(o);traffic.push(o);
 }
 
 function spawnCoin(){
 let s=progress+65+Math.random()*30;
 let l=[-4,0,4][Math.floor(Math.random()*3)];
-
-let o=new THREE.Mesh(
-new THREE.TorusGeometry(.48,.13,8,18),
-mat('#ffd32e')
-);
-
-o.position.set(roadX(s)+l,1,-s);
-o.userData={s,l};
-scene.add(o);
-tokens.push(o);
+let o=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,8,18),mat('#ffd32e'));
+o.position.set(roadX(s)+l,1,-s);o.userData={s,l};scene.add(o);tokens.push(o);
 }
 
 function remove(o){
 scene.remove(o);
-o.traverse(m=>{
-if(m.geometry)m.geometry.dispose();
-if(m.material)m.material.dispose();
-});
+o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose()});
 }
 
 function hud(){
-$('combo').textContent=
-(combo>=2?'🔥 Комбо '+combo+' ':'')+
-'⚡ '+Math.round(nitroReady*100)+'%';
-
+$('combo').textContent=(combo>=2?'🔥 Комбо '+combo+' ':'')+'⚡ '+Math.round(nitroReady*100)+'%';
 $('wallet').textContent=save.coins;
 $('meters').textContent=Math.floor(progress);
 $('hp').textContent=hp+(shield?' 🛡':'');
-
-let sec=Math.max(
-0,Math.ceil((save.boostUntil-Date.now())/1000)
-);
-
-$('timer').textContent=sec?
-'×2 '+Math.floor(sec/60)+':'+
-String(sec%60).padStart(2,'0'):'';
+let sec=Math.max(0,Math.ceil((save.boostUntil-Date.now())/1000));
+$('timer').textContent=sec?'×2 '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):'';
 }
 
 function finish(){
 running=false;
-
 $('extraHud').style.display='none';
 $('hud').style.display='none';
 $('controls').style.display='none';
-
 let d=Math.floor(progress);
-
 save.best=Math.max(save.best,d);
 save.scores.push(d);
 save.scores.sort((a,b)=>b-a);
 save.scores=save.scores.slice(0,10);
-
 persist();
-
-$('result').textContent=
-d+' м | Рекорд: '+save.best+' м | Монет за матч: '+runCoins;
-
+$('result').textContent=d+' м | Рекорд: '+save.best+' м | Монет за матч: '+runCoins;
 show('over');
 }
 
 function loop(t){
 requestAnimationFrame(loop);
-
-let dt=Math.min(.05,Math.max(0,(t-last)/1000));
-last=t;
-
+let dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
 if(running&&!paused){
-
-comboTime-=dt;
-if(comboTime<=0)combo=0;
-
+comboTime-=dt;if(comboTime<=0)combo=0;
 nitroTime=Math.max(0,nitroTime-dt);
 nitroReady=Math.min(1,nitroReady+dt/12);
-
-speed=nitroTime>0?
-+save.difficulty*1.65:
-braking?Math.max(5,speed-35*dt):
-speed+(+save.difficulty-speed)*dt*.8;
-
+speed=nitroTime>0?+save.difficulty*1.65:braking?Math.max(5,speed-35*dt):speed+(+save.difficulty-speed)*dt*.8;
 progress+=speed*dt;
-
-offset=Math.max(-5,Math.min(
-5,offset+steer*save.sensitivity*dt
-));
-
+offset=Math.max(-5,Math.min(5,offset+steer*save.sensitivity*dt));
 place(player,progress,offset);
-player.position.y=.05;
-player.rotation.z=-steer*.07;
-
-camera.position.set(
-roadX(progress),+save.cameraHeight,-progress+17
-);
-
+player.position.y=.05;player.rotation.z=-steer*.07;
+camera.position.set(roadX(progress),+save.cameraHeight,-progress+17);
 camera.lookAt(roadX(progress),0,-progress-17);
-
-tc+=dt;
-cc+=dt;
-
-if(tc>1.4){
-spawnTraffic();
-tc=0;
-}
-
-if(cc>1.1){
-spawnCoin();
-cc=0;
-}
+tc+=dt;cc+=dt;
+if(tc>1.4){spawnTraffic();tc=0}
+if(cc>1.1){spawnCoin();cc=0}
 
 for(let i=traffic.length-1;i>=0;i--){
 let o=traffic[i],r=o.userData.s-progress;
-
 if(r<4&&r>-3&&Math.abs(o.userData.l-offset)<1.8){
-remove(o);
-traffic.splice(i,1);
-
-if(shield)shield=0;
-else hp--;
-
-if(hp<=0){
-finish();
-break;
-}
-
-}else if(r< -15){
-remove(o);
-traffic.splice(i,1);
-}
+remove(o);traffic.splice(i,1);
+if(shield)shield=0;else hp--;
+if(hp<=0){finish();break}
+}else if(r< -15){remove(o);traffic.splice(i,1)}
 }
 
 if(running){
 for(let i=tokens.length-1;i>=0;i--){
 let o=tokens[i],r=o.userData.s-progress;
 o.rotation.y+=dt*3;
-
 if(r<2&&r>-2&&Math.abs(o.userData.l-offset)<1.7){
-
-combo++;
-comboTime=3;
-
-let gain=(Date.now()<save.boostUntil?2:1)*
-(combo>=5?2:1);
-
-save.coins+=gain;
-runCoins+=gain;
-persist();
-
-remove(o);
-tokens.splice(i,1);
-
-}else if(r< -10){
-remove(o);
-tokens.splice(i,1);
+combo++;comboTime=3;
+let gain=(Date.now()<save.boostUntil?2:1)*(combo>=5?2:1);
+save.coins+=gain;runCoins+=gain;persist();
+remove(o);tokens.splice(i,1);
+}else if(r< -10){remove(o);tokens.splice(i,1)}
 }
 }
-}
-
 hud();
 }
-
 if(renderer)renderer.render(scene,camera);
 }
 
 function hold(id,down,up){
 let e=$(id);
-
 e.addEventListener('pointerdown',v=>{
-v.preventDefault();
-e.setPointerCapture(v.pointerId);
-down();
+v.preventDefault();e.setPointerCapture(v.pointerId);down();
 });
-
-for(let ev of ['pointerup','pointercancel','lostpointercapture']){
-e.addEventListener(ev,up);
+for(let ev of ['pointerup','pointercancel','lostpointercapture'])e.addEventListener(ev,up);
 }
-}
-
-hold('left',()=>steer=-1,()=>{
-if(steer===-1)steer=0;
-});
-
-hold('right',()=>steer=1,()=>{
-if(steer===1)steer=0;
-});
-
+hold('left',()=>steer=-1,()=>{if(steer===-1)steer=0});
+hold('right',()=>steer=1,()=>{if(steer===1)steer=0});
 hold('brake',()=>braking=true,()=>braking=false);
 
 function pauseGame(){
 if(!running)return;
-
-paused=true;
-steer=0;
-braking=false;
-
+paused=true;steer=0;braking=false;
 $('hud').style.display='none';
 $('controls').style.display='none';
 $('extraHud').style.display='none';
-
 show('pause');
 }
 
 function resumeGame(){
 if(!running)return;
-
-paused=false;
-last=performance.now();
-
-document.querySelectorAll('.screen').forEach(x=>{
-x.style.display='none';
-});
-
+paused=false;last=performance.now();
+document.querySelectorAll('.screen').forEach(x=>x.style.display='none');
 $('hud').style.display='flex';
 $('controls').style.display='flex';
 $('extraHud').style.display='flex';
 }
 
 function quitGame(){
-running=false;
-paused=false;
-
+running=false;paused=false;
 $('hud').style.display='none';
 $('controls').style.display='none';
 $('extraHud').style.display='none';
-
-persist();
-show('menu');
+persist();show('menu');
 }
 
 $('nitro').addEventListener('pointerdown',e=>{
 e.preventDefault();
-
-if(running&&!paused&&nitroReady>=1){
-nitroTime=2;
-nitroReady=0;
-hud();
-}
+if(running&&!paused&&nitroReady>=1){nitroTime=2;nitroReady=0;hud()}
 });
 
 show('menu');
