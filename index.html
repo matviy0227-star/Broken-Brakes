@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Broken Brakes 3D</title>
+<title>Broken Brakes 3D Rebuild</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial}
 canvas{display:block}
 button,select{border:0;border-radius:13px;padding:13px;background:#147cff;color:white;font-size:17px;margin:5px}
-.screen{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:12px;background:linear-gradient(#123c5d,#101820)}
+.screen{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:12px;background:linear-gradient(160deg,var(--map-sky,#123c5d),#101820)}
 .panel{width:min(92%,390px);padding:18px;border-radius:20px;background:#172d43;max-height:88vh;overflow:auto}
 h1{font-size:32px;color:#ffdb48;text-shadow:0 3px 9px #000}
 label{display:block;margin:12px}
@@ -19,7 +19,8 @@ select{width:100%;background:#29445d}
 .control{width:82px;height:82px;border-radius:50%;font-size:32px;background:#147cffbb;border:3px solid white;touch-action:none;pointer-events:auto}
 #brake{background:#e33b36bb;font-size:13px;width:75px;height:75px}
 .small{font-size:13px;color:#c7d8e8}
-button:disabled{opacity:.45}
+button{cursor:pointer}
+button:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -31,8 +32,18 @@ button:disabled{opacity:.45}
 <button onclick="startGame()">🚗 ПОЇХАЛИ</button>
 <button onclick="showScreen('garage')">🏎 ГАРАЖ</button>
 <button onclick="openShop()">🛒 МАГАЗИН</button>
+<button onclick="openBoard()">🏆 ЛІДЕРБОРД</button>
 <button onclick="showScreen('settings')">⚙ НАЛАШТУВАННЯ</button>
-<p class="small">4 карти • 3D • Магазин • Монети</p>
+<p class="small">4 карти • 3D • Бустери • Монети</p>
+</div>
+</div>
+
+<div class="screen" id="board" style="display:none">
+<h1>🏆 ЛІДЕРБОРД</h1>
+<div class="panel">
+<p>Топ 10 твоїх заїздів на цьому пристрої</p>
+<div id="boardRows"></div>
+<button onclick="showScreen('menu')">НАЗАД</button>
 </div>
 </div>
 
@@ -102,18 +113,17 @@ button:disabled{opacity:.45}
 </div>
 </div>
 
+<div id="lifeHud" style="display:none;position:absolute;top:38px;left:12px;z-index:2;text-shadow:0 2px 5px black;pointer-events:none"></div>
 <div id="hud">
 <span>🪙 <b id="coinCount">0</b></span>
 <span>📏 <b id="meters">0</b> м</span>
 <span>🏆 <b id="best">0</b></span>
 </div>
-
 <div id="controls">
 <button class="control" id="left">◀</button>
 <button class="control" id="brake">ГАЛЬМО</button>
 <button class="control" id="right">▶</button>
 </div>
-
 <div class="screen" id="gameover" style="display:none">
 <h1>💥 АВАРІЯ!</h1>
 <h2 id="finalStats"></h2>
@@ -129,467 +139,573 @@ let roadParts=[],decor=[],traffic=[],tokens=[];
 let running=false,steer=0,braking=false;
 let progress=0,speed=0,coins=0,last=0;
 let trafficClock=0,coinClock=0;
+let record=Number(localStorage.getItem('bbRebuildRecord')||0);
 let roadLength=2600;
 
-function readSave(key,fallback){
-try{
-let v=localStorage.getItem(key);
-return v===null?fallback:JSON.parse(v);
-}catch(e){return fallback}
-}
-function save(key,value){
-try{localStorage.setItem(key,JSON.stringify(value))}
-catch(e){}
-}
-
-let record=Number(readSave('bbRebuildRecord',0));
-let wallet=Math.max(0,Number(readSave('bbWallet',0)));
 const carNames=['Bugatti','Lamborghini','BMW','Mercedes','Chevrolet'];
 const prices=[0,100,200,350,500];
+let wallet=Math.max(0,Number(localStorage.getItem('bbWallet')||0));
 let owned=[true,false,false,false,false];
-let saved=readSave('bbOwned',owned);
-if(Array.isArray(saved)){
-owned=owned.map((v,i)=>v||saved[i]===true);
+try{
+ let saved=JSON.parse(localStorage.getItem('bbOwned'));
+ if(Array.isArray(saved))owned=owned.map((v,i)=>v||saved[i]===true);
+}catch(e){}
+
+let boosts={shield:0,heart:0};
+try{
+ let b=JSON.parse(localStorage.getItem('bbBoosts'));
+ if(b){
+  for(let k of Object.keys(boosts))
+   boosts[k]=Math.max(0,Math.floor(Number(b[k])||0));
+ }
+}catch(e){}
+
+let shield=0,hearts=1,shieldMesh=null;
+
+function saveBoosts(){
+ try{localStorage.setItem('bbBoosts',JSON.stringify(boosts))}catch(e){}
+}
+
+function updateLives(){
+ $('lifeHud').textContent='❤️ '+hearts+'  🛡️ '+shield;
+ if(shieldMesh)shieldMesh.visible=shield>0;
+}
+
+function addBoostShop(){
+ let box=$('shopItems');
+ let heading=document.createElement('h2');
+ heading.textContent='⚡ БУСТИ';
+ box.appendChild(heading);
+ for(let item of [
+  {key:'shield',name:'🛡️ Щит',price:75,desc:'Захищає від однієї аварії.'},
+  {key:'heart',name:'❤️ +1 серце',price:100,desc:'Додаткове життя на одну поїздку.'}
+ ]){
+  let row=document.createElement('div');
+  row.style.cssText='padding:10px;border-bottom:1px solid #456078';
+  let title=document.createElement('strong');
+  title.textContent=item.name+' • '+boosts[item.key]+' шт.';
+  row.appendChild(title);
+  let desc=document.createElement('p');
+  desc.className='small';
+  desc.textContent=item.desc;
+  row.appendChild(desc);
+  let b=document.createElement('button');
+  b.textContent='Купити • '+item.price+' 🪙';
+  b.disabled=wallet<item.price;
+  b.onclick=()=>{
+   if(wallet<item.price)return;
+   wallet-=item.price;
+   boosts[item.key]++;
+   saveShop();
+   saveBoosts();
+   renderShop();
+  };
+  row.appendChild(b);
+  box.appendChild(row);
+ }
 }
 
 function saveShop(){
-save('bbWallet',wallet);
-save('bbOwned',owned);
+ localStorage.setItem('bbWallet',String(wallet));
+ localStorage.setItem('bbOwned',JSON.stringify(owned));
 }
 
 function syncGarage(){
-let sel=$('carModel');
-for(let i=0;i<sel.options.length;i++){
-sel.options[i].disabled=!owned[i];
-sel.options[i].textContent=carNames[i]+(owned[i]?'':' 🔒');
-}
-if(!owned[Number(sel.value)])sel.value='0';
+ let sel=$('carModel');
+ for(let i=0;i<sel.options.length;i++){
+  sel.options[i].disabled=!owned[i];
+  sel.options[i].textContent=carNames[i]+(owned[i]?'':' 🔒');
+ }
+ if(!owned[Number(sel.value)])sel.value='0';
 }
 
 function openShop(){
-renderShop();
-showScreen('shop');
+ renderShop();
+ showScreen('shop');
 }
 
 function renderShop(){
-$('shopBalance').textContent=wallet;
-let box=$('shopItems');
-box.innerHTML='';
-carNames.forEach((name,i)=>{
-let row=document.createElement('div');
-row.style.cssText='padding:8px;border-bottom:1px solid #456078';
-let title=document.createElement('strong');
-title.textContent=name;
-row.appendChild(title);
-let b=document.createElement('button');
-b.textContent=owned[i]?'Вибрати':'Купити • '+prices[i]+' 🪙';
-b.disabled=!owned[i]&&wallet<prices[i];
-b.onclick=()=>{
-if(!owned[i]){
-if(wallet<prices[i])return;
-wallet-=prices[i];
-owned[i]=true;
-saveShop();
+ $('shopBalance').textContent=wallet;
+ let box=$('shopItems');
+ box.innerHTML='';
+ carNames.forEach((name,i)=>{
+  let row=document.createElement('div');
+  row.style.cssText='padding:8px;border-bottom:1px solid #456078';
+  let title=document.createElement('strong');
+  title.textContent=name;
+  row.appendChild(title);
+  let b=document.createElement('button');
+  b.textContent=owned[i]?'Вибрати':'Купити • '+prices[i]+' 🪙';
+  b.disabled=!owned[i]&&wallet<prices[i];
+  b.onclick=()=>{
+   if(!owned[i]){
+    if(wallet<prices[i])return;
+    wallet-=prices[i];
+    owned[i]=true;
+    saveShop();
+   }
+   syncGarage();
+   $('carModel').value=String(i);
+   renderShop();
+  };
+  row.appendChild(b);
+  box.appendChild(row);
+ });
+ addBoostShop();
 }
-syncGarage();
-$('carModel').value=String(i);
-save('bbSelected',i);
-renderShop();
-};
-row.appendChild(b);
-box.appendChild(row);
-});
+
+function openBoard(){
+ let rows=[];
+ try{rows=JSON.parse(localStorage.getItem('bbBoard')||'[]')}catch(e){}
+ if(!Array.isArray(rows))rows=[];
+ $('boardRows').innerHTML=rows.length?
+  rows.map((v,i)=>'<p>'+(i+1)+'. '+Math.floor(Number(v)||0)+' м</p>').join(''):
+  '<p>Поки немає заїздів.</p>';
+ showScreen('board');
+}
+
+function saveBoard(){
+ try{
+  let a=JSON.parse(localStorage.getItem('bbBoard')||'[]');
+  if(!Array.isArray(a))a=[];
+  a.push(Math.floor(progress));
+  a.sort((a,b)=>b-a);
+  localStorage.setItem('bbBoard',JSON.stringify(a.slice(0,10)));
+ }catch(e){}
 }
 
 function showScreen(id){
-document.querySelectorAll('.screen').forEach(x=>x.style.display='none');
-$(id).style.display='flex';
+ document.querySelectorAll('.screen').forEach(x=>x.style.display='none');
+ $(id).style.display='flex';
 }
 
 function material(color,metal=0,rough=.5){
-return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough});
+ return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough});
 }
 
 function block(parent,x,y,z,w,h,d,color,metal=0){
-let mesh=new THREE.Mesh(
-new THREE.BoxGeometry(w,h,d),
-material(color,metal)
-);
-mesh.position.set(x,y,z);
-parent.add(mesh);
-return mesh;
+ let mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),material(color,metal)
+ );
+ mesh.position.set(x,y,z);
+ parent.add(mesh);
+ return mesh;
 }
 
 function roadX(s){
-return Math.sin(s*.009)*7+Math.sin(s*.0035)*4;
+ return Math.sin(s*.009)*7+Math.sin(s*.0035)*4;
 }
+
 function roadAngle(s){
-return -Math.atan((roadX(s+1)-roadX(s-1))/2);
+ return -Math.atan((roadX(s+1)-roadX(s-1))/2);
 }
+
 function placeOnRoad(obj,s,offset=0){
-let a=roadAngle(s);
-obj.position.set(roadX(s)+Math.cos(a)*offset,0,-s);
-obj.rotation.y=a;
+ let a=roadAngle(s);
+ obj.position.set(roadX(s)+Math.cos(a)*offset,0,-s);
+ obj.rotation.y=a;
 }
 
 function makeCar(color,model=0){
-let g=new THREE.Group();
-let shapes=[
-[1.85,.55,3.7],
-[1.8,.65,3.5],
-[1.9,.62,3.8],
-[1.85,.65,3.8],
-[1.95,.7,4]
-];
-let shape=shapes[model]||shapes[0];
-g.userData.width=shape[0];
-g.userData.length=shape[2];
-
-block(g,0,.63,0,shape[0],shape[1],shape[2],color,.55);
-block(g,0,1.08,-.12,shape[0]*.76,.72,shape[2]*.48,'#182c40',.35);
-block(g,0,1.13,.4,shape[0]*.66,.42,.72,'#29465e',.3);
-block(g,0,.92,shape[2]/2,.95,.14,.12,'#fff0b4');
-
-for(let x of [-.58,.58]){
-block(g,x,.9,-shape[2]/2,.3,.2,.12,'#ff2525');
-}
-for(let x of [-shape[0]*.51,shape[0]*.51]){
-for(let z of [-1.1,1.1]){
-let w=new THREE.Mesh(
-new THREE.CylinderGeometry(.39,.39,.24,16),
-material('#101114')
-);
-w.rotation.z=Math.PI/2;
-w.position.set(x,.38,z);
-g.add(w);
-let hub=new THREE.Mesh(
-new THREE.CylinderGeometry(.17,.17,.25,12),
-material('#aebdca',.8)
-);
-hub.rotation.z=Math.PI/2;
-hub.position.set(x,.38,z);
-g.add(hub);
-}
-}
-return g;
+ let g=new THREE.Group();
+ let shapes=[
+  [1.85,.55,3.7],
+  [1.8,.65,3.5],
+  [1.9,.62,3.8],
+  [1.85,.65,3.8],
+  [1.95,.7,4]
+ ];
+ let shape=shapes[model]||shapes[0];
+ g.userData.width=shape[0];
+ g.userData.length=shape[2];
+ block(g,0,.63,0,shape[0],shape[1],shape[2],color,.55);
+ block(g,0,1.08,-.12,shape[0]*.76,.72,shape[2]*.48,'#182c40',.35);
+ block(g,0,1.13,.4,shape[0]*.66,.42,.72,'#29465e',.3);
+ block(g,0,.92,shape[2]/2,.95,.14,.12,'#fff0b4');
+ for(let x of [-.58,.58]){
+  block(g,x,.9,-shape[2]/2,.3,.2,.12,'#ff2525');
+ }
+ for(let x of [-shape[0]*.51,shape[0]*.51]){
+  for(let z of [-1.1,1.1]){
+   let w=new THREE.Mesh(
+    new THREE.CylinderGeometry(.39,.39,.24,16),material('#101114')
+   );
+   w.rotation.z=Math.PI/2;
+   w.position.set(x,.38,z);
+   g.add(w);
+   let hub=new THREE.Mesh(
+    new THREE.CylinderGeometry(.17,.17,.25,12),material('#aebdca',.8)
+   );
+   hub.rotation.z=Math.PI/2;
+   hub.position.set(x,.38,z);
+   g.add(hub);
+  }
+ }
+ return g;
 }
 
 function createWorld(){
-scene=new THREE.Scene();
-scene.background=new THREE.Color('#85cafa');
-scene.fog=new THREE.Fog('#85cafa',55,190);
-camera=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,.1,500);
-camera.position.set(0,19,16);
-renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,Number($('quality').value)));
-document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x536b42,2));
-let sun=new THREE.DirectionalLight(0xffffff,2.5);
-sun.position.set(-25,40,20);
-scene.add(sun);
-block(scene,0,-1,-1300,400,1,3000,'#4b9846');
-buildRoad();
-buildDecor();
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color('#85cafa');
+ scene.fog=new THREE.Fog('#85cafa',55,190);
+ camera=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,.1,500);
+ camera.position.set(0,19,16);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,Number($('quality').value)));
+ renderer.shadowMap.enabled=true;
+ document.body.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x536b42,2));
+ let sun=new THREE.DirectionalLight(0xffffff,2.5);
+ sun.position.set(-25,40,20);
+ sun.castShadow=true;
+ scene.add(sun);
+ block(scene,0,-1,-1300,400,1,3000,'#4b9846').name='ground';
+ buildRoad();
 }
 
 function buildRoad(){
-for(let s=0;s<roadLength;s+=8){
-let a=roadAngle(s+4),x=roadX(s+4);
-let road=block(scene,x,.02,-s-4,13,.15,8,'#30363b');
-road.rotation.y=a;
-roadParts.push(road);
-for(let lane of [-6.3,6.3]){
-let edge=block(scene,x+Math.cos(a)*lane,.12,-s-4,.18,.08,8,'#eeeeee');
-edge.rotation.y=a;
-}
-if(Math.floor(s/8)%2===0){
-for(let lane of [-2.1,2.1]){
-let mark=block(scene,x+Math.cos(a)*lane,.14,-s-4,.12,.06,3.4,'#f7f7f7');
-mark.rotation.y=a;
-}
-}
-}
+ for(let s=0;s<roadLength;s+=8){
+  let a=roadAngle(s+4),x=roadX(s+4);
+  let road=block(scene,x,.02,-s-4,13,.15,8,'#30363b');
+  road.rotation.y=a;
+  roadParts.push(road);
+  for(let lane of [-6.3,6.3]){
+   let edge=block(scene,x+Math.cos(a)*lane,.12,-s-4,.18,.08,8,'#eeeeee');
+   edge.rotation.y=a;
+  }
+  if(Math.floor(s/8)%2===0){
+   for(let lane of [-2.1,2.1]){
+    let mark=block(scene,x+Math.cos(a)*lane,.14,-s-4,.12,.06,3.4,'#f7f7f7');
+    mark.rotation.y=a;
+   }
+  }
+ }
 }
 
 function buildDecor(){
-let map=Number($('map').value);
-for(let s=0;s<roadLength;s+=19){
-for(let side of [-1,1]){
-let offset=side*(10+Math.random()*8);
-let obj=new THREE.Group();
-if(map===1){
-let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.35,1.5,7),material('#926139'));
-trunk.position.y=.75;
-obj.add(trunk);
-let top=new THREE.Mesh(new THREE.ConeGeometry(.55,1.7,7),material('#3c9b4d'));
-top.position.y=2;
-obj.add(top);
-}else if(map===2){
-let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,2.5,7),material('#65452c'));
-trunk.position.y=1.25;
-obj.add(trunk);
-let top=new THREE.Mesh(new THREE.SphereGeometry(1.4,8,7),material('#17632e'));
-top.position.y=3;
-obj.add(top);
-}else if(map===3){
-let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2,7),material('#76502b'));
-trunk.position.y=1;
-obj.add(trunk);
-let top=new THREE.Mesh(new THREE.ConeGeometry(.8,2.3,7),material('#2a8b42'));
-top.position.y=2.7;
-obj.add(top);
-}else{
-let w=2+Math.random()*2,h=3+Math.random()*7;
-block(obj,0,h/2,0,w,h,w,Math.random()>.5?'#b7c4cc':'#d2a77b');
-block(obj,0,h+.25,0,w+.3,.35,w+.3,'#555b65');
-}
-placeOnRoad(obj,s,offset);
-scene.add(obj);
-decor.push(obj);
-}
-}
+ let map=Number($('map').value);
+ for(let s=0;s<roadLength;s+=19){
+  for(let side of [-1,1]){
+   let offset=side*(10+Math.random()*8);
+   let obj=new THREE.Group();
+   if(map===1){
+    let trunk=new THREE.Mesh(
+     new THREE.CylinderGeometry(.2,.35,1.5,7),material('#926139')
+    );
+    trunk.position.y=.75;
+    obj.add(trunk);
+    let top=new THREE.Mesh(
+     new THREE.ConeGeometry(.55,1.7,7),material('#3c9b4d')
+    );
+    top.position.y=2;
+    obj.add(top);
+   }else if(map===2){
+    let trunk=new THREE.Mesh(
+     new THREE.CylinderGeometry(.2,.3,2.5,7),material('#65452c')
+    );
+    trunk.position.y=1.25;
+    obj.add(trunk);
+    let top=new THREE.Mesh(
+     new THREE.SphereGeometry(1.4,8,7),material('#17632e')
+    );
+    top.position.y=3;
+    obj.add(top);
+   }else if(map===3){
+    let trunk=new THREE.Mesh(
+     new THREE.CylinderGeometry(.16,.25,2,7),material('#76502b')
+    );
+    trunk.position.y=1;
+    obj.add(trunk);
+    let top=new THREE.Mesh(
+     new THREE.ConeGeometry(.8,2.3,7),material('#2a8b42')
+    );
+    top.position.y=2.7;
+    obj.add(top);
+   }else{
+    let w=2+Math.random()*2,h=3+Math.random()*7;
+    block(obj,0,h/2,0,w,h,w,Math.random()>.5?'#b7c4cc':'#d2a77b');
+    block(obj,0,h+.25,0,w+.3,.35,w+.3,'#555b65');
+   }
+   placeOnRoad(obj,s,offset);
+   scene.add(obj);
+   decor.push(obj);
+  }
+ }
 }
 
+let activeMap=-1;
 function applyMap(){
-let n=Number($('map').value);
-scene.background=new THREE.Color(n===1?'#f1c47e':n===3?'#8bd9e8':'#85cafa');
-scene.fog.color.copy(scene.background);
+ let n=Number($('map').value);
+ if(activeMap!==n){
+  decor.forEach(o=>scene.remove(o));
+  decor=[];
+  buildDecor();
+  activeMap=n;
+ }
+ let ground=scene.getObjectByName('ground');
+ if(ground)ground.material.color.set(
+  ['#4b9846','#d9ae69','#357c40','#73a65a'][n]
+ );
+ scene.background=new THREE.Color(
+  n===1?'#f1c47e':n===3?'#8bd9e8':'#85cafa'
+ );
+ scene.fog.color.copy(scene.background);
+ document.body.style.setProperty('--map-sky',
+  ['#123c5d','#9b692e','#24623c','#286b83'][n]
+ );
 }
 
 function init(){
-if(renderer)return;
-createWorld();
-window.addEventListener('resize',resize);
-requestAnimationFrame(loop);
+ if(renderer)return;
+ createWorld();
+ window.addEventListener('resize',resize);
+ requestAnimationFrame(loop);
 }
 
 function clearGameObjects(){
-traffic.forEach(x=>scene.remove(x));
-tokens.forEach(x=>scene.remove(x));
-traffic=[];
-tokens=[];
+ traffic.forEach(x=>scene.remove(x));
+ tokens.forEach(x=>scene.remove(x));
+ traffic=[];
+ tokens=[];
 }
 
 function startGame(){
-syncGarage();
-init();
-clearGameObjects();
-if(player)scene.remove(player);
-player=makeCar($('carColor').value,Number($('carModel').value));
-scene.add(player);
-progress=0;
-speed=0;
-coins=0;
-steer=0;
-braking=false;
-trafficClock=0;
-coinClock=0;
-player.userData.offset=0;
-player.position.set(roadX(0),0,0);
-$('coinCount').textContent='0';
-$('meters').textContent='0';
-$('best').textContent=record;
-$('hud').style.display='flex';
-$('controls').style.display='flex';
-document.querySelectorAll('.screen').forEach(x=>x.style.display='none');
-applyMap();
-running=true;
+ syncGarage();
+ init();
+ clearGameObjects();
+ if(player)scene.remove(player);
+ player=makeCar($('carColor').value,Number($('carModel').value));
+ scene.add(player);
+ hearts=1;
+ shield=0;
+ // Один буст кожного типу на один матч.
+ if(boosts.heart>0){
+  boosts.heart--;
+  hearts++;
+ }
+ if(boosts.shield>0){
+  boosts.shield--;
+  shield=1;
+ }
+ saveBoosts();
+ shieldMesh=new THREE.Mesh(
+  new THREE.SphereGeometry(1,20,12),
+  new THREE.MeshBasicMaterial({
+   color:0x4acbff,transparent:true,opacity:.22,depthWrite:false
+  })
+ );
+ shieldMesh.scale.set(1.35,1.1,2.5);
+ shieldMesh.position.y=.8;
+ player.add(shieldMesh);
+ updateLives();
+ $('lifeHud').style.display='block';
+ progress=0;
+ speed=0;
+ coins=0;
+ steer=0;
+ braking=false;
+ trafficClock=0;
+ coinClock=0;
+ player.position.set(roadX(0),0,0);
+ $('coinCount').textContent='0';
+ $('meters').textContent='0';
+ $('best').textContent=record;
+ $('hud').style.display='flex';
+ $('controls').style.display='flex';
+ document.querySelectorAll('.screen').forEach(x=>x.style.display='none');
+ applyMap();
+ running=true;
 }
 
 function spawnTraffic(){
-let s=progress+90+Math.random()*35;
-let lane=[-4,0,4][Math.floor(Math.random()*3)];
-let colors=['#e63b35','#eeeeee','#222831','#ffb52d','#8e55d9'];
-let car=makeCar(
-colors[Math.floor(Math.random()*colors.length)],
-Math.floor(Math.random()*5)
-);
-placeOnRoad(car,s,lane);
-car.userData.s=s;
-car.userData.lane=lane;
-scene.add(car);
-traffic.push(car);
+ let s=progress+90+Math.random()*35;
+ let lane=[-4,0,4][Math.floor(Math.random()*3)];
+ let colors=['#e63b35','#eeeeee','#222831','#ffb52d','#8e55d9'];
+ let car=makeCar(
+  colors[Math.floor(Math.random()*colors.length)],
+  Math.floor(Math.random()*5)
+ );
+ placeOnRoad(car,s,lane);
+ car.userData.s=s;
+ car.userData.lane=lane;
+ scene.add(car);
+ traffic.push(car);
 }
 
 function spawnCoin(){
-let s=progress+65+Math.random()*30;
-let lane=[-4,0,4][Math.floor(Math.random()*3)];
-let c=new THREE.Mesh(
-new THREE.TorusGeometry(.48,.13,8,18),
-material('#ffd32e',.65,.2)
-);
-c.position.set(roadX(s)+Math.cos(roadAngle(s))*lane,1,-s);
-c.userData.s=s;
-c.userData.lane=lane;
-scene.add(c);
-tokens.push(c);
+ let s=progress+65+Math.random()*30;
+ let lane=[-4,0,4][Math.floor(Math.random()*3)];
+ let c=new THREE.Mesh(
+  new THREE.TorusGeometry(.48,.13,8,18),
+  material('#ffd32e',.65,.2)
+ );
+ c.position.set(roadX(s)+Math.cos(roadAngle(s))*lane,1,-s);
+ c.userData.s=s;
+ c.userData.lane=lane;
+ scene.add(c);
+ tokens.push(c);
 }
 
 function gameOver(){
-if(!running)return;
-running=false;
-$('hud').style.display='none';
-$('controls').style.display='none';
-if(progress>record){
-record=Math.floor(progress);
-save('bbRebuildRecord',record);
-}
-$('finalStats').textContent=Math.floor(progress)+' м • '+coins+' монет';
-showScreen('gameover');
+ if(!running)return;
+ running=false;
+ saveBoard();
+ $('lifeHud').style.display='none';
+ $('hud').style.display='none';
+ $('controls').style.display='none';
+ if(progress>record){
+  record=Math.floor(progress);
+  localStorage.setItem('bbRebuildRecord',record);
+ }
+ $('finalStats').textContent=Math.floor(progress)+' м • '+coins+' монет';
+ showScreen('gameover');
 }
 
-// Виправлені хітбокси машин
+// Хітбокси машин за їхніми розмірами.
 function hitCars(a,b){
-let dx=b.position.x-a.position.x;
-let dz=b.position.z-a.position.z;
-let ang=a.rotation.y;
-let cs=Math.cos(ang),sn=Math.sin(ang);
-let side=dx*cs-dz*sn;
-let forward=dx*sn+dz*cs;
-let delta=b.rotation.y-ang;
-let bw=(
-b.userData.width*Math.abs(Math.cos(delta))+
-b.userData.length*Math.abs(Math.sin(delta))
-)/2;
-let bl=(
-b.userData.length*Math.abs(Math.cos(delta))+
-b.userData.width*Math.abs(Math.sin(delta))
-)/2;
-let halfWidth=(a.userData.width/2+bw)*.86;
-let halfLength=(a.userData.length/2+bl)*.86;
-return Math.abs(side)<halfWidth&&Math.abs(forward)<halfLength;
+ let dx=b.position.x-a.position.x;
+ let dz=b.position.z-a.position.z;
+ let ang=a.rotation.y,cs=Math.cos(ang),sn=Math.sin(ang);
+ let side=dx*cs-dz*sn,forward=dx*sn+dz*cs;
+ let delta=b.rotation.y-ang;
+ let bw=(
+  b.userData.width*Math.abs(Math.cos(delta))+
+  b.userData.length*Math.abs(Math.sin(delta))
+ )/2;
+ let bl=(
+  b.userData.length*Math.abs(Math.cos(delta))+
+  b.userData.width*Math.abs(Math.sin(delta))
+ )/2;
+ return Math.abs(side)<(a.userData.width/2+bw)*.9&&
+        Math.abs(forward)<(a.userData.length/2+bl)*.9;
 }
 
 function loop(t){
-requestAnimationFrame(loop);
-let dt=Math.min((t-last)/1000||0,.04);
-last=t;
-
-if(running){
-let target=Number($('difficulty').value);
-if(braking)speed=Math.max(5,speed-35*dt);
-else speed+=(target-speed)*dt*.8;
-
-progress+=speed*dt;
-let center=roadX(progress);
-let angle=roadAngle(progress);
-let offset=player.userData.offset||0;
-offset+=steer*Number($('sensitivity').value)*dt;
-offset=Math.max(-5,Math.min(5,offset));
-player.userData.offset=offset;
-player.position.set(
-center+Math.cos(angle)*offset,
-.05,
--progress
-);
-player.rotation.y=angle;
-player.rotation.z=-steer*.07;
-
-camera.position.x+=(center-camera.position.x)*dt*3;
-camera.position.y=Number($('cameraHeight').value);
-camera.position.z=-progress+17;
-camera.lookAt(center,0,-progress-17);
-
-trafficClock+=dt;
-coinClock+=dt;
-if(trafficClock>1.4){
-spawnTraffic();
-trafficClock=0;
-}
-if(coinClock>1.1){
-spawnCoin();
-coinClock=0;
-}
-
-for(let i=traffic.length-1;i>=0;i--){
-let o=traffic[i];
-let relative=o.userData.s-progress;
-if(Math.abs(relative)<8&&hitCars(player,o)){
-gameOver();
-break;
-}
-if(relative< -15){
-scene.remove(o);
-traffic.splice(i,1);
-}
-}
-
-if(running){
-for(let i=tokens.length-1;i>=0;i--){
-let o=tokens[i];
-let relative=o.userData.s-progress;
-let lane=o.userData.lane;
-o.rotation.y+=dt*3;
-if(relative<2&&relative>-2&&Math.abs(lane-offset)<1.7){
-coins++;
-wallet++;
-saveShop();
-$('coinCount').textContent=coins;
-scene.remove(o);
-tokens.splice(i,1);
-}else if(relative< -10){
-scene.remove(o);
-tokens.splice(i,1);
-}
-}
-$('meters').textContent=Math.floor(progress);
-}
-}
-if(renderer)renderer.render(scene,camera);
+ requestAnimationFrame(loop);
+ let dt=Math.min((t-last)/1000||0,.04);
+ last=t;
+ if(running){
+  let target=Number($('difficulty').value);
+  if(braking)speed=Math.max(5,speed-35*dt);
+  else speed+=(target-speed)*dt*.8;
+  progress+=speed*dt;
+  let center=roadX(progress);
+  let angle=roadAngle(progress);
+  let offset=player.userData.offset||0;
+  offset+=steer*Number($('sensitivity').value)*dt;
+  offset=Math.max(-5,Math.min(5,offset));
+  player.userData.offset=offset;
+  player.position.set(center+Math.cos(angle)*offset,.05,-progress);
+  player.rotation.y=angle;
+  player.rotation.z=-steer*.07;
+  camera.position.x+=(center-camera.position.x)*dt*3;
+  camera.position.y=Number($('cameraHeight').value);
+  camera.position.z=-progress+17;
+  camera.lookAt(center,0,-progress-17);
+  trafficClock+=dt;
+  coinClock+=dt;
+  if(trafficClock>1.4){
+   spawnTraffic();
+   trafficClock=0;
+  }
+  if(coinClock>1.1){
+   spawnCoin();
+   coinClock=0;
+  }
+  for(let i=traffic.length-1;i>=0;i--){
+   let o=traffic[i],relative=o.userData.s-progress;
+   if(Math.abs(relative)<8&&hitCars(player,o)){
+    if(shield>0||hearts>1){
+     if(shield>0)shield--;
+     else hearts--;
+     scene.remove(o);
+     traffic.splice(i,1);
+     updateLives();
+     continue;
+    }
+    gameOver();
+    break;
+   }
+   if(relative< -15){
+    scene.remove(o);
+    traffic.splice(i,1);
+   }
+  }
+  for(let i=tokens.length-1;i>=0;i--){
+   let o=tokens[i],relative=o.userData.s-progress,lane=o.userData.lane;
+   o.rotation.y+=dt*3;
+   if(relative<2&&relative>-2&&Math.abs(lane-offset)<1.7){
+    coins++;
+    wallet++;
+    saveShop();
+    $('coinCount').textContent=coins;
+    scene.remove(o);
+    tokens.splice(i,1);
+   }else if(relative< -10){
+    scene.remove(o);
+    tokens.splice(i,1);
+   }
+  }
+  $('meters').textContent=Math.floor(progress);
+ }
+ if(renderer)renderer.render(scene,camera);
 }
 
 function resize(){
-if(!renderer)return;
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
+ if(!renderer)return;
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
 }
 
 function hold(id,value){
-let el=$(id);
-el.addEventListener('pointerdown',e=>{
-e.preventDefault();
-el.setPointerCapture(e.pointerId);
-steer=value;
-});
-['pointerup','pointercancel','lostpointercapture'].forEach(event=>{
-el.addEventListener(event,()=>{
-if(steer===value)steer=0;
-});
-});
+ let el=$(id);
+ el.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  el.setPointerCapture(e.pointerId);
+  steer=value;
+ });
+ ['pointerup','pointercancel','lostpointercapture'].forEach(event=>{
+  el.addEventListener(event,()=>{
+   if(steer===value)steer=0;
+  });
+ });
 }
 
 hold('left',-1);
 hold('right',1);
 
 $('brake').addEventListener('pointerdown',e=>{
-e.currentTarget.setPointerCapture(e.pointerId);
-braking=true;
+ e.currentTarget.setPointerCapture(e.pointerId);
+ braking=true;
 });
+
 ['pointerup','pointercancel','lostpointercapture'].forEach(e=>{
-$('brake').addEventListener(e,()=>braking=false);
+ $('brake').addEventListener(e,()=>braking=false);
 });
 
 $('buttonSize').addEventListener('input',e=>{
-document.querySelectorAll('.control').forEach(b=>{
-b.style.width=e.target.value+'px';
-b.style.height=e.target.value+'px';
-});
+ document.querySelectorAll('.control').forEach(b=>{
+  b.style.width=e.target.value+'px';
+  b.style.height=e.target.value+'px';
+ });
 });
 
 $('quality').addEventListener('change',e=>{
-if(renderer)renderer.setPixelRatio(
-Math.min(devicePixelRatio,Number(e.target.value))
-);
+ if(renderer)renderer.setPixelRatio(
+  Math.min(devicePixelRatio,Number(e.target.value))
+ );
 });
 
-let selected=Number(readSave('bbSelected',0));
-if(owned[selected])$('carModel').value=String(selected);
-$('carModel').addEventListener('change',()=>{
-save('bbSelected',Number($('carModel').value));
-});
 syncGarage();
+
+$('map').addEventListener('change',()=>{
+ let n=Number($('map').value);
+ document.body.style.setProperty('--map-sky',
+  ['#123c5d','#9b692e','#24623c','#286b83'][n]
+ );
+});
 </script>
 </body>
 </html>
