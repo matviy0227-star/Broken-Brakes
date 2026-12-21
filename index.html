@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Broken Brakes 3D FIX</title>
+<title>Broken Brakes 3D</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#10243a;color:white;font:16px Arial;overflow:hidden}
@@ -11,26 +11,22 @@ canvas{position:fixed;inset:0;z-index:0}
 button,select,input{font:inherit}
 button{
 border:0;border-radius:12px;padding:14px;
-background:#1678e8;color:white;
-cursor:pointer;touch-action:manipulation;
+background:#1678e8;color:white;cursor:pointer;
+touch-action:manipulation;
 }
-button:active{background:#e5a91b;transform:scale(.96)}
+button:active{background:#e5a91b;transform:scale(.95)}
 .screen{
 position:fixed;inset:0;z-index:100;
 display:none;align-items:center;justify-content:center;
-flex-direction:column;
-background:linear-gradient(#17496b,#101820);
+flex-direction:column;background:linear-gradient(#17496b,#101820);
 text-align:center;padding:10px;
 }
 .panel{
-background:#1c354b;border-radius:18px;
-padding:16px;width:min(94%,420px);
-max-height:80vh;overflow:auto;
+background:#1c354b;border-radius:18px;padding:16px;
+width:min(94%,420px);max-height:80vh;overflow:auto;
 }
+.panel>button{display:block;width:96%;margin:8px auto}
 h1{color:#ffdb48;margin:10px}
-.panel>button{
-display:block;width:96%;margin:8px auto;
-}
 label{display:block;margin:10px}
 select{width:90%;padding:10px;border-radius:10px}
 #hud{
@@ -40,18 +36,16 @@ pointer-events:none;text-shadow:1px 2px 4px black;
 font-size:14px;
 }
 #controls{
-display:none;position:fixed;bottom:14px;left:0;right:0;
+display:none;position:fixed;bottom:16px;left:0;right:0;
 z-index:30;justify-content:space-between;
-padding:0 10px;pointer-events:none;
+padding:0 14px;pointer-events:none;
 }
 .control{
-width:72px;height:72px;border-radius:18px;
+width:80px;height:80px;border-radius:18px;
 border:2px solid white;touch-action:none;
-pointer-events:auto;font-size:22px;
+pointer-events:auto;font-size:28px;
 background:#147cffdd;user-select:none;
--webkit-user-select:none;
 }
-#brake{background:#c33a36dd;font-size:12px}
 #nitro{background:#9b42dfdd}
 .small{font-size:13px;color:#cbdce9}
 .item{border-bottom:1px solid #456;padding:8px}
@@ -60,9 +54,8 @@ input[type=range]{width:80%}
 display:none;position:fixed;top:35px;left:8px;
 z-index:40;align-items:center;gap:8px;
 }
-#combo{color:#ffdc55;font-weight:bold}
+#combo,#notice{color:#ffdc55;font-weight:bold}
 #pauseBtn{padding:8px 14px}
-#notice{color:#ffdc55}
 .colors{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:15px}
 .colorBtn{width:43px;height:43px;border:3px solid white;border-radius:50%;padding:0}
 #selectedColor{width:55px;height:55px;border:3px solid white;border-radius:50%;margin:auto}
@@ -72,7 +65,7 @@ z-index:40;align-items:center;gap:8px;
 
 <div class="screen" id="menu" style="display:flex">
 <h1>BROKEN BRAKES 3D</h1>
-<p class="small">⚡ BUTTON FIX UPDATE</p>
+<p class="small">🔥 NO BRAKES UPDATE</p>
 <div class="panel">
 <p id="balance"></p>
 <button onclick="startGame()">🚗 Грати</button>
@@ -87,7 +80,7 @@ z-index:40;align-items:center;gap:8px;
 <div class="screen" id="garage">
 <h1>🎨 Гараж</h1>
 <div class="panel">
-<p>Обери колір кузова:</p>
+<p>Обери колір машини:</p>
 <div id="selectedColor"></div>
 <div class="colors" id="colors"></div>
 <button onclick="show('menu')">⬅ Назад</button>
@@ -136,13 +129,13 @@ z-index:40;align-items:center;gap:8px;
 <option value="2">Висока</option>
 </select></label>
 <label>Камера
-<input id="cameraHeight" type="range" min="12" max="27">
+<input id="cameraHeight" type="range" min="8" max="27">
 </label>
 <label>Чутливість
-<input id="sensitivity" type="range" min="3" max="12">
+<input id="sensitivity" type="range" min="3" max="15">
 </label>
 <label>Розмір кнопок
-<input id="buttonSize" type="range" min="50" max="100">
+<input id="buttonSize" type="range" min="50" max="110">
 </label>
 <button onclick="show('menu')">⬅ Назад</button>
 </div>
@@ -171,7 +164,6 @@ z-index:40;align-items:center;gap:8px;
 
 <div id="controls">
 <button class="control" id="left">◀</button>
-<button class="control" id="brake">ГАЛЬМО</button>
 <button class="control" id="nitro">⚡</button>
 <button class="control" id="right">▶</button>
 </div>
@@ -193,16 +185,18 @@ z-index:40;align-items:center;gap:8px;
 </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const key='brokenBrakesSave3';
+
 let save={
 coins:0,best:0,shield:0,heart:0,
 boostUntil:0,scores:[],carColor:'#1688ff',
 difficulty:'25',map:'0',quality:'1',
-cameraHeight:'19',sensitivity:'7',buttonSize:'72'
+cameraHeight:'19',sensitivity:'7',buttonSize:'80'
 };
+
 try{
 Object.assign(save,JSON.parse(localStorage.getItem(key)||'{}'));
 }catch(e){}
@@ -214,7 +208,7 @@ try{localStorage.setItem(key,JSON.stringify(save));}catch(e){}
 let scene,camera,renderer,player,world;
 let traffic=[],tokens=[];
 let running=false,paused=false;
-let braking=false,leftHeld=false,rightHeld=false;
+let leftHeld=false,rightHeld=false;
 let progress=0,speed=0,last=0;
 let tc=0,cc=0,offset=0;
 let hp=1,shield=0,worldMap=-1;
@@ -223,7 +217,7 @@ let nitroTime=0,nitroReady=1;
 
 function sizeButtons(){
 document.querySelectorAll('.control').forEach(b=>{
-let size=Math.min(+save.buttonSize,(innerWidth-40)/4);
+let size=Math.min(+save.buttonSize,(innerWidth-48)/3);
 b.style.width=size+'px';
 b.style.height=size+'px';
 });
@@ -395,7 +389,10 @@ function dispose(o){
 if(!o)return;
 o.traverse(m=>{
 if(m.geometry)m.geometry.dispose();
-if(m.material)m.material.dispose();
+if(m.material){
+if(Array.isArray(m.material))m.material.forEach(v=>v.dispose());
+else m.material.dispose();
+}
 });
 }
 
@@ -455,14 +452,13 @@ if(player){remove(player);player=null;}
 }
 
 function resetControls(){
-braking=false;
 leftHeld=false;
 rightHeld=false;
 }
 
 function startGame(){
 if(typeof THREE==='undefined'){
-alert('Для запуску 3D потрібен інтернет. Онови сторінку.');
+alert('Для 3D потрібен інтернет. Перевір підключення.');
 return;
 }
 try{
@@ -545,7 +541,7 @@ save.scores.push(d);
 save.scores.sort((a,b)=>b-a);
 save.scores=save.scores.slice(0,10);
 persist();
-$('result').textContent='📏 '+d+' м | 🏆 '+save.best+
+$('result').textContent='📏 '+d+' м | 🏆 Рекорд: '+save.best+
 ' м | 🪙 Монет: '+runCoins;
 show('over');
 }
@@ -560,9 +556,11 @@ comboTime-=dt;
 if(comboTime<=0)combo=0;
 nitroTime=Math.max(0,nitroTime-dt);
 nitroReady=Math.min(1,nitroReady+dt/12);
+
+// Машина їде автоматично. Гальм немає!
 speed=nitroTime>0?+save.difficulty*1.65:
-braking?Math.max(5,speed-35*dt):
 speed+(+save.difficulty-speed)*dt*.8;
+
 progress+=speed*dt;
 offset=Math.max(-5,Math.min(5,offset+steer*save.sensitivity*dt));
 place(player,progress,offset);
@@ -621,7 +619,6 @@ e.addEventListener('lostpointercapture',release);
 
 hold('left',()=>leftHeld=true,()=>leftHeld=false);
 hold('right',()=>rightHeld=true,()=>rightHeld=false);
-hold('brake',()=>braking=true,()=>braking=false);
 
 $('nitro').addEventListener('pointerdown',e=>{
 e.preventDefault();
@@ -664,6 +661,7 @@ show('menu');
 window.addEventListener('blur',()=>{
 if(running&&!paused)pauseGame();
 });
+
 document.addEventListener('visibilitychange',()=>{
 if(document.hidden&&running&&!paused)pauseGame();
 });
